@@ -22,3 +22,8 @@ Special markers:
 2026-11-29 12:50 | P0.03 | done | evidence: outputs/audit/raw_file_manifest.csv | 4 xlsx files, SHA-256 recorded and re-verified; shapes match brief
 2026-11-29 12:50 | P0.04 | done | evidence: requirements.txt, pyproject.toml, uv.lock, README.md | Python 3.14.6; lightgbm 4.7.0, shap 0.54.1, cvxpy 1.9.4 all install
 2026-11-29 12:50 | P0.05 | done | evidence: config/settings.yaml | seed 42, splits, IST placeholder, paid/non-paid channels, band/floor/window, paths
+2026-11-29 13:20 | P0.06 | done | evidence: src/shopsphere/logging_utils.py | DQ/progress/row-count helpers + set_seed; unit-tested
+2026-11-29 13:20 | P0.07 | done | evidence: src/shopsphere/io.py, data/interim/raw_*.parquet | 4 files read once, no cleaning; mixed timestamp serialised (DQ-002)
+2026-11-29 13:20 | P0.08 | done | evidence: data/interim/raw_*.parquet | shapes 75150x25, 372960x27, 17205x23, 30660x23 match settings
+2026-11-29 13:20 | P0.09 | done | evidence: outputs/logs/*, README.md | DQ log, progress log, ledger and run-order stub initialised
+2026-11-29 13:20 | P0.10 | done | evidence: tests/test_gate_p0.py | 15 tests pass; Gate 0 satisfied

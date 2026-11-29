@@ -1,0 +1,2 @@
+table,column,rows_total,non_null_values,datetime_values,text_values,action
+touchpoint,event_timestamp,372960,372960,7428,365532,datetime -> naive ISO-8601 text (no timezone suffix)

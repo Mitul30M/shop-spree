@@ -16,3 +16,10 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Impact: P0.01's intent (one canonical reference) is met; every path is recorded in the ADR.
 - Evidence: `docs/decisions/ADR-001-repository-layout.md`
 
+### DQ-002 | Phase 0 | touchpoint | DISCREPANCY
+- What: `event_timestamp` is not uniformly ISO-8601 UTC text. 335,571 rows end in `Z`, 29,961 end in `+05:30`, and 7,428 were Excel date cells with no offset.
+- Rows affected: 37,389 of 372,960 (10.03%)
+- Why: Source exports mix timezone conventions; the dictionary's "ISO 8601 UTC text" claim holds for only ~90% of rows.
+- Impact: P1.05 must parse with `utc=True` and report the distribution; P2.06 must declare how naive values are interpreted. Interim parquet stores the 7,428 cells as naive ISO text without inventing an offset.
+- Evidence: `outputs/audit/event_timestamp_formats.csv`, `outputs/audit/interim_serialisation.csv`
+
