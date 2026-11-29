@@ -1,0 +1,19 @@
+phrase,kind,occurrences,source
+caused,banned,0,phase-5-notebook
+proves that,banned,0,phase-5-notebook
+proved that,banned,0,phase-5-notebook
+drove the,banned,0,phase-5-notebook
+guarantees,banned,0,phase-5-notebook
+will increase sales,banned,0,phase-5-notebook
+association,required,7,phase-5-notebook
+not a causal,required,1,phase-5-notebook
+non-random,required,1,phase-5-notebook
+caused,banned,0,phase3_insights.md
+proves that,banned,0,phase3_insights.md
+proved that,banned,0,phase3_insights.md
+drove the,banned,0,phase3_insights.md
+guarantees,banned,0,phase3_insights.md
+will increase sales,banned,0,phase3_insights.md
+association,required,1,phase3_insights.md
+not a causal,required,0,phase3_insights.md
+non-random,required,0,phase3_insights.md

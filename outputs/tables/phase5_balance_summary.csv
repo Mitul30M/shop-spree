@@ -1,0 +1,45 @@
+variable,max_abs_smd,worst_level,imbalanced,treatment,specification
+region,0.021274816706320247,Central,False,Personalised Offer,all Control vs treatment
+acquisition_channel,0.019006323942243355,Paid Social,False,Personalised Offer,all Control vs treatment
+city_tier,0.01869328040453969,Tier 2,False,Personalised Offer,all Control vs treatment
+signup_year,0.010026454697001226,mean,False,Personalised Offer,all Control vs treatment
+annual_income_band,0.0076474251311204324,missing,False,Personalised Offer,all Control vs treatment
+app_user_flag,0.00714764513424112,1,False,Personalised Offer,all Control vs treatment
+customer_segment,0.007118455250841992,Occasional Shoppers,False,Personalised Offer,all Control vs treatment
+preferred_device,0.006530642690995258,iOS App,False,Personalised Offer,all Control vs treatment
+age_clean,0.003588417462284916,mean,False,Personalised Offer,all Control vs treatment
+fraud_risk_band,0.0025227871141173105,High,False,Personalised Offer,all Control vs treatment
+loyalty_tier,0.002337887821119608,Gold,False,Personalised Offer,all Control vs treatment
+region,0.028010263992676535,Central,False,Personalised Offer,Consent = Yes only
+acquisition_channel,0.02278198528827056,Organic,False,Personalised Offer,Consent = Yes only
+city_tier,0.017647432015953635,Tier 2,False,Personalised Offer,Consent = Yes only
+customer_segment,0.011696364127029612,Category Loyalists,False,Personalised Offer,Consent = Yes only
+signup_year,0.011207300662342465,mean,False,Personalised Offer,Consent = Yes only
+annual_income_band,0.010680599903458519,10-20L,False,Personalised Offer,Consent = Yes only
+age_clean,0.010196893303032318,mean,False,Personalised Offer,Consent = Yes only
+preferred_device,0.0098830448858398,Android App,False,Personalised Offer,Consent = Yes only
+app_user_flag,0.008036176508213162,0,False,Personalised Offer,Consent = Yes only
+fraud_risk_band,0.00772098415515191,Medium,False,Personalised Offer,Consent = Yes only
+loyalty_tier,0.004429616741462729,New,False,Personalised Offer,Consent = Yes only
+signup_year,0.026327284009569456,mean,False,Personalised Content,all Control vs treatment
+region,0.022381391328761352,South,False,Personalised Content,all Control vs treatment
+acquisition_channel,0.01965727657349988,Email,False,Personalised Content,all Control vs treatment
+customer_segment,0.01706226859168364,Category Loyalists,False,Personalised Content,all Control vs treatment
+city_tier,0.012241539405822767,Tier 3,False,Personalised Content,all Control vs treatment
+annual_income_band,0.008637594730727463,20L+,False,Personalised Content,all Control vs treatment
+loyalty_tier,0.007405466247013308,Silver,False,Personalised Content,all Control vs treatment
+preferred_device,0.0064764497786858,Desktop Web,False,Personalised Content,all Control vs treatment
+fraud_risk_band,0.005471255125048254,High,False,Personalised Content,all Control vs treatment
+age_clean,0.003915866419733313,missing,False,Personalised Content,all Control vs treatment
+app_user_flag,0.0016213097717659916,0,False,Personalised Content,all Control vs treatment
+signup_year,0.027525890997656184,mean,False,Personalised Content,Consent = Yes only
+customer_segment,0.023283690519227615,Category Loyalists,False,Personalised Content,Consent = Yes only
+acquisition_channel,0.020880745670660457,Email,False,Personalised Content,Consent = Yes only
+region,0.019176140846035295,South,False,Personalised Content,Consent = Yes only
+fraud_risk_band,0.012802884198668896,High,False,Personalised Content,Consent = Yes only
+annual_income_band,0.0094287472582639,<3L,False,Personalised Content,Consent = Yes only
+loyalty_tier,0.009268279699452394,Gold,False,Personalised Content,Consent = Yes only
+preferred_device,0.009117731179599346,iOS App,False,Personalised Content,Consent = Yes only
+city_tier,0.007629647574928408,Tier 3,False,Personalised Content,Consent = Yes only
+age_clean,0.0030818681447817428,mean,False,Personalised Content,Consent = Yes only
+app_user_flag,0.0025098381976739192,0,False,Personalised Content,Consent = Yes only

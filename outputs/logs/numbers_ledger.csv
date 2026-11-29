@@ -33,3 +33,12 @@ N-0031,16.87,%,Platform revenue over-claim versus actual gross revenue,outputs/t
 N-0032,0.1687,x,Blended journey contribution ROAS (margin / channel-region spend),outputs/tables/phase4_revenue_roas.csv,4,2026-11-29
 N-0033,20.86,%,Display credit uplift under linear versus last-touch attribution,outputs/tables/phase4_method_comparison.csv,4,2026-11-29
 N-0034,0,rank changes,Channels changing rank between attribution methods,outputs/tables/phase4_method_comparison.csv,4,2026-11-29
+N-0035,21176,customers,"Non-consenting customers (No or Unknown), all in Control",outputs/tables/phase5_consent_structure.csv,5,2026-11-29
+N-0036,53.66,%,Share of the Control arm that was never eligible for treatment,outputs/tables/phase5_consent_structure.csv,5,2026-11-29
+N-0037,17294,customers,Customers with at least one converted journey,outputs/tables/phase5_descriptives.csv,5,2026-11-29
+N-0038,16263,customers,"Customers with no journey at all, retained as non-converters",outputs/tables/phase5_descriptives.csv,5,2026-11-29
+N-0039,0.028,|SMD|,Worst covariate imbalance across all balance specifications,outputs/tables/phase5_balance_summary.csv,5,2026-11-29
+N-0040,1.81,pp,"Naive conversion lift, Personalised Offer (biased)",outputs/tables/phase5_naive_estimates.csv,5,2026-11-29
+N-0041,1.9892,pp,"Like-for-like conversion lift, Personalised Offer (Consent = Yes)",outputs/tables/phase5_estimate_ladder.csv,5,2026-11-29
+N-0042,1.1611,pp,"Like-for-like conversion lift, Personalised Content (Consent = Yes)",outputs/tables/phase5_estimate_ladder.csv,5,2026-11-29
+N-0043,0.18,pp,Selection effect: naive minus restricted estimate,outputs/tables/phase5_estimate_ladder.csv,5,2026-11-29

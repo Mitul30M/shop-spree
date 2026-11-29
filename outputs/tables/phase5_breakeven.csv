@@ -1,0 +1,11 @@
+assumed_delivery_cost_per_customer_inr,point_clears,ci_low_clears,margin_per_1000_after_cost_inr,treatment
+0,False,False,-500.5022456745678,Personalised Offer
+10,False,False,-10500.502245674568,Personalised Offer
+25,False,False,-25500.50224567457,Personalised Offer
+50,False,False,-50500.502245674565,Personalised Offer
+100,False,False,-100500.50224567456,Personalised Offer
+0,True,False,8262.864920415155,Personalised Content
+10,False,False,-1737.1350795848457,Personalised Content
+25,False,False,-16737.135079584845,Personalised Content
+50,False,False,-41737.13507958485,Personalised Content
+100,False,False,-91737.13507958484,Personalised Content

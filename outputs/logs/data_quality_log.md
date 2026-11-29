@@ -203,3 +203,32 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Why: the two fields are not internally consistent for Display. Either the view-through figure includes conversions outside the attributed window, or one of the two columns is misaligned for that channel. The dictionary does not say.
 - Impact: the level-2 waterfall **does not subtract view-through as a step**. Doing so would have produced a click-based conversion count of **−1,316** for Display and made a headline reconciliation number negative. View-through is reported separately (11,355 conversions, 38.61% of platform claims) as an upper-bound explanation of the gap, and the waterfall carries a single labelled residual instead. Per-channel nesting is exposed in `phase4_platform_by_channel.csv` via `view_through_nested`.
 - Evidence: `outputs/tables/phase4_platform_by_channel.csv`, `outputs/tables/phase4_waterfall.csv`
+
+### DQ-026 | Phase 5 | customer | DECISION
+- What: Analysis population and unit for the experiment estimates. The unit is the **customer** (one row per `customer_id` from `customer_dim`), and **all 75,000 assigned customers** are included.
+- Rows affected: 75,000 customers; 16,263 have no journey at all and are retained as **non-converters with zero orders**; 530 orders (2.6%) are anonymous and sit outside the customer frame.
+- Why / rules declared:
+  1. **Customer, not journey, is the unit.** Assignment happens at customer level. Analysing journeys would treat one customer's several journeys as independent and understate standard errors.
+  2. **Customers with no journey stay in.** They are 21.7% of customers and are non-converters by construction; dropping them would condition on an outcome and inflate every conversion rate. The no-journey share is flat across arms (78.2%–78.5% have a journey), so retaining them is also harmless.
+  3. **Anonymous traffic is excluded and reported** (S18): 5,322 anonymous journeys (4.43%) and 530 anonymous orders cannot be assigned to an arm, because they have no customer.
+  4. **Cohort is taken from `customer_dim`.** Journey-level `experiment_group` agrees with it on 114,678 of 114,678 journeys (100%), so the cohort is unambiguous.
+  5. **Assignment is not random** (S17). `personalisation_consent` `No` (18,201) and `Unknown` (2,975) appear **only in Control**: 21,176 customers = 28.2% of all customers but **53.7% of the Control arm**. The naive comparison therefore mixes the treatment effect with the eligible/ineligible difference, and is reported as *biased, association only*. The primary estimate restricts to `Consent = Yes`, where all three arms are drawn from the same eligible population, with covariate adjustment as a second step.
+- Impact: three estimates are reported for every contrast (naive, restricted, adjusted) and the naive-minus-restricted gap is named the **selection effect**. Balance is excellent on every measured covariate (worst |SMD| = 0.021 against a 0.1 threshold), so the selection effect is small here (+0.18pp) — but that is a property of this dataset, not a reason to prefer the naive estimate, because consent was never randomised.
+- Evidence: `outputs/tables/phase5_consent_structure.csv`, `phase5_balance_summary.csv`, `phase5_estimate_ladder.csv`, `notebooks/phase-5-experiments.ipynb`
+
+### DQ-027 | Phase 5 | customer | DECISION
+- What: **Practical significance** assessed against a break-even delivery cost. Neither personalisation treatment is practically significant, despite converting better.
+- Rows affected: 53,824 consenting customers (17,839 Offer, 17,701 Content, 18,284 Control).
+- Why / findings:
+  - Personalised Offer lifts conversion **+1.99pp** (restricted) / **+2.01pp** (adjusted) but its incremental contribution margin is **−INR 0.50 per customer (−10.59 to +7.95)**. The lift is bought with discounting: **+INR 91,900 of discount per 1,000 customers (+36.4%, CI +69,633 to +112,878)** and AOV down **INR 402 (−8.3%)**, while contribution margin per 1,000 is **−683 (−10,095 to +8,247)**.
+  - Personalised Content lifts conversion **+1.16pp** / **+1.19pp** with incremental margin **+INR 8.26 (−2.02 to +16.76)**.
+  - Break-even delivery cost therefore equals the incremental margin: **−INR 0.50** (Offer) and **+INR 8.26** (Content). **Neither interval clears a zero delivery cost**, so no plausible delivery cost is covered.
+- Impact: the Phase 9 recommendation must not spend on personalisation on the basis of a conversion lift. Conversion-only reporting would have shown a 2pp win and hidden a margin loss; `contribution margin per customer` and `discount per order` are therefore carried forward as mandatory guardrails.
+- Evidence: `outputs/tables/phase5_secondary_outcomes.csv`, `phase5_breakeven.csv`, `visualizations/phase5_secondary_outcomes.png`
+
+### DQ-028 | Phase 5 | campaign_daily | DISCREPANCY
+- What: The campaign `experiment_cell` groups (`Control Creative`, `Creative A`, `Creative B`, `Holdout`) are **not comparable** and cannot serve as a randomised creative test.
+- Rows affected: all 17,125 campaign-days across four cells (Holdout 5,422; Creative A 5,100; Creative B 3,528; Control Creative 3,075).
+- Why: cost per thousand impressions ranges **INR 428 (Creative B) to INR 724 (Holdout) — a 1.69× spread**; impression volumes differ by more than 2× (14.1m vs 31.2m); and the channel mix is heavily uneven (Holdout has 2,018 Paid Search campaign-days against Control Creative's 544, while Creative A is dominated by Email and Paid Social). Under randomisation these would be comparable.
+- Impact: conversions per 1,000 impressions (0.232–0.360) and sessions per 1,000 impressions (20.0–28.8) are confounded with channel mix and CPM, so **no creative effect is claimed**. `incremental_conversions_estimate` is populated only for the test cells (3,528–5,422 rows, mean 0.19–0.65 per row) and is **positive for Holdout**, which is inconsistent with a clean holdout measure; its units are undocumented. These cells are reported because the brief requires them and are **not** used as evidence for the customer-level estimates.
+- Evidence: `outputs/tables/phase5_campaign_cells.csv`
