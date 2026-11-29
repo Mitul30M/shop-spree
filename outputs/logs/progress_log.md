@@ -44,3 +44,7 @@ Special markers:
 2026-11-29 16:05 | P2.02 | done | evidence: data/cleaned/customer_dim.parquet, customer_history.parquet | 75,150 -> 75,000; 150 superseded snapshots kept; CUST0050000 churn label 1->0 (DQ-011)
 2026-11-29 16:05 | P2.03 | done | evidence: data/cleaned/touchpoint.parquet | 372,960 -> 372,260; proved identical across 26 columns except ingestion_ts_utc (DQ-012)
 2026-11-29 16:05 | P2.04 | done | evidence: data/cleaned/campaign_day.parquet | 17,205 -> 17,125; identical across 22 columns; spend corrected by INR 268,254.66 (DQ-013)
+2026-11-29 16:31 | P2.05 | done | evidence: data/cleaned/channel_region_daily.parquet | 30,660 rows, key unique after region normalisation; 92 null spends kept and flagged is_spend_missing (DQ-016)
+2026-11-29 16:31 | P2.06 | done | evidence: outputs/audit/business_date_reconciliation.csv | business date = UTC: purchases match total_orders exactly on 30,660/30,660 cells (abs diff 0); IST misplaces 7,802 orders (DQ-014)
+2026-11-29 16:31 | P2.07 | done | evidence: outputs/audit/implausible_policy.csv, data/cleaned/customer_dim.parquet | age_clean null for 1,056 rows (896 missing + 160 out of range), age unchanged, no customer dropped (DQ-015)
+2026-11-29 16:31 | P2.08 | done | evidence: outputs/tables/missingness_policy.csv | 23 null columns classified: 20 structural, 3 error with flags, 0 fill (DQ-016)

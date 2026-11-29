@@ -197,3 +197,138 @@ def test_dedupe_removed_exactly_the_documented_rows() -> None:
     assert removed["customer_dim"] == 150
     assert removed["touchpoint"] == 700
     assert removed["campaign_day"] == 80
+
+
+# ---------------------------------------------------------------------------
+# P2.05 — channel-region-day
+# ---------------------------------------------------------------------------
+def test_channel_region_key_is_unique_after_normalisation() -> None:
+    frame = pd.read_parquet(CLEAN / "channel_region_daily.parquet")
+    assert len(frame) == 30_660
+    assert not frame.duplicated(["performance_date", "channel", "region"]).any()
+    assert set(frame["region"].unique()) == {
+        "Central", "East", "North", "North-East", "South", "West"
+    }
+
+
+def test_channel_region_missing_spend_is_flagged_not_filled() -> None:
+    frame = pd.read_parquet(CLEAN / "channel_region_daily.parquet")
+
+    nulls = int(frame["spend_inr"].isna().sum())
+    assert nulls == 92
+    assert int(frame["is_spend_missing"].sum()) == nulls
+    assert frame.loc[frame["is_spend_missing"], "spend_inr"].isna().all()
+    assert not (frame.loc[frame["is_spend_missing"], "spend_inr"] == 0).any()
+
+
+# ---------------------------------------------------------------------------
+# P2.06 — event time columns and the business-date basis
+# ---------------------------------------------------------------------------
+def test_event_time_columns_exist_and_are_populated() -> None:
+    frame = pd.read_parquet(
+        CLEAN / "touchpoint.parquet",
+        columns=["event_ts_utc", "event_ts_ist", "event_date_utc", "event_date_ist", "business_date"],
+    )
+    assert len(frame) == 372_260
+    for column in frame.columns:
+        assert frame[column].isna().sum() == 0, f"{column} has nulls"
+
+
+def test_business_date_is_the_utc_date() -> None:
+    frame = pd.read_parquet(
+        CLEAN / "touchpoint.parquet", columns=["event_date_utc", "business_date"]
+    )
+    assert (frame["business_date"] == frame["event_date_utc"]).all()
+    assert frame["business_date"].min() == pd.Timestamp("2024-07-01")
+    assert frame["business_date"].max() == pd.Timestamp("2026-06-30")
+
+
+def test_purchases_reconcile_exactly_on_utc_and_not_on_ist() -> None:
+    rec = pd.read_csv(ROOT / "outputs" / "audit" / "business_date_reconciliation.csv")
+    orders = rec[rec["test"] == "purchases vs total_orders"].set_index("basis")
+
+    assert orders.loc["UTC", "exact_pairs"] == orders.loc["UTC", "pairs"] == 30_660
+    assert orders.loc["UTC", "abs_difference"] == 0
+    assert abs(orders.loc["UTC", "correlation"] - 1.0) < 1e-9
+
+    assert orders.loc["IST", "abs_difference"] > 0
+    assert orders.loc["IST", "exact_pairs"] < orders.loc["UTC", "exact_pairs"]
+
+
+def test_settings_declare_the_utc_business_date() -> None:
+    import yaml
+
+    settings = yaml.safe_load((ROOT / "config" / "settings.yaml").read_text(encoding="utf-8"))
+    assert settings["timezone"]["business"] == "UTC"
+    assert settings["timezone"]["decision"] == "DQ-014"
+
+
+# ---------------------------------------------------------------------------
+# P2.07 — age_clean
+# ---------------------------------------------------------------------------
+def test_age_clean_nulls_missing_and_out_of_range_only() -> None:
+    frame = pd.read_parquet(CLEAN / "customer_dim.parquet", columns=["age", "age_clean"])
+
+    observed = frame["age"]
+    out_of_range = observed.notna() & ~observed.between(18, 80)
+    expected_nulls = int(observed.isna().sum()) + int(out_of_range.sum())
+
+    assert int(frame["age_clean"].isna().sum()) == expected_nulls
+    assert frame.loc[observed.between(18, 80), "age_clean"].notna().all()
+    # the source column is untouched
+    assert int(observed.isna().sum()) == 896
+    assert int(out_of_range.sum()) == 160
+
+
+def test_no_customer_is_dropped_by_age_cleaning() -> None:
+    dim = pd.read_parquet(CLEAN / "customer_dim.parquet", columns=["customer_id"])
+    assert len(dim) == 75_000
+
+
+# ---------------------------------------------------------------------------
+# P2.08 — missingness policy
+# ---------------------------------------------------------------------------
+def test_every_null_column_has_a_policy() -> None:
+    policy = pd.read_csv(ROOT / "outputs" / "tables" / "missingness_policy.csv")
+    assert set(policy["classification"]) <= {"structural", "error", "fill"}
+
+    tables = {
+        name: pd.read_parquet(CLEAN / f"{name}.parquet")
+        for name in ["customer_dim", "customer_history", "touchpoint", "campaign_day", "channel_region_daily"]
+    }
+    recorded = set(zip(policy["table"], policy["column"]))
+    actual = {
+        (name, column)
+        for name, frame in tables.items()
+        for column in frame.columns
+        if frame[column].isna().any()
+    }
+    assert actual == recorded, f"unclassified: {sorted(actual - recorded)}"
+
+
+def test_no_null_column_is_marked_for_fill() -> None:
+    policy = pd.read_csv(ROOT / "outputs" / "tables" / "missingness_policy.csv")
+    assert (policy["classification"] == "fill").sum() == 0
+
+
+def test_outcome_fields_are_never_marked_for_fill() -> None:
+    policy = pd.read_csv(ROOT / "outputs" / "tables" / "missingness_policy.csv")
+    outcome_columns = {
+        "order_value_inr",
+        "discount_value_inr",
+        "contribution_margin_inr",
+        "returned_within_30d",
+        "order_id",
+    }
+    selected = policy[policy["column"].isin(outcome_columns)]
+    assert len(selected) == 5
+    assert (selected["classification"] == "structural").all()
+
+
+def test_error_classified_gaps_carry_a_flag_column() -> None:
+    policy = pd.read_csv(ROOT / "outputs" / "tables" / "missingness_policy.csv")
+    errors = policy[policy["classification"] == "error"]
+    assert set(errors["column"]) == {
+        "actual_spend_inr", "attributed_revenue_7d_inr", "spend_inr"
+    }
+    assert errors["action"].str.contains("flagged").all()

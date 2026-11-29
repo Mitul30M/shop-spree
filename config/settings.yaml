@@ -10,11 +10,16 @@ project:
 
 seed: 42
 
-# Business-date rule (PLAN.md D1). P2.06 tests UTC vs IST reconciliation and may
-# confirm or revise this; until then IST is the declared default.
+# Business-date rule (PLAN.md D1). Resolved in P2.06 (DQ-014) by reconciliation:
+# purchase events match channel_region_daily.total_orders exactly on a UTC basis
+# (30,660/30,660 cells, 0 difference) and do not on an IST basis. Offset-less
+# event_timestamp values are still parsed as IST wall-clock (DQ-006) — that is the
+# source's local clock, not the business date.
 timezone:
-  business: Asia/Kolkata
+  business: UTC
   storage: UTC
+  source_local: Asia/Kolkata
+  decision: DQ-014
 
 # Temporal split by prediction-point business date (S8). Never overlap.
 splits:

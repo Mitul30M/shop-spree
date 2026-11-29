@@ -29,7 +29,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 LOG_DIR = PROJECT_ROOT / "outputs" / "logs"
 AUDIT_DIR = PROJECT_ROOT / "outputs" / "audit"
 
-BUSINESS_TZ = ZoneInfo("Asia/Kolkata")
+LOG_TZ = ZoneInfo("Asia/Kolkata")
 
 DQ_KINDS = ("CORRECTION", "EXCLUSION", "ASSUMPTION", "DECISION", "DISCREPANCY")
 DQKind = Literal["CORRECTION", "EXCLUSION", "ASSUMPTION", "DECISION", "DISCREPANCY"]
@@ -109,8 +109,8 @@ def append_progress_line(
     when: datetime | None = None,
 ) -> None:
     """Append one progress line: ``YYYY-MM-DD HH:MM | P0.06 | done | evidence: …``."""
-    moment = when or datetime.now(BUSINESS_TZ)
-    stamp = moment.astimezone(BUSINESS_TZ).strftime("%Y-%m-%d %H:%M")
+    moment = when or datetime.now(LOG_TZ)
+    stamp = moment.astimezone(LOG_TZ).strftime("%Y-%m-%d %H:%M")
 
     line = f"{stamp} | {phase_item} | {status} | evidence: {evidence}"
     if note:

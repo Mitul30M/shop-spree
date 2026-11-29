@@ -1,0 +1,24 @@
+table,column,null_count,rows,null_pct,classification,action,rationale
+campaign_day,actual_spend_inr,67,17125,0.3912,error,"keep null, flagged by is_actual_spend_missing",Real measurement gap; never zero-filled (S3).
+campaign_day,attributed_revenue_7d_inr,93,17125,0.5431,error,"keep null, flagged by is_attributed_revenue_missing",Real measurement gap; never zero-filled (S3).
+campaign_day,avg_ad_position,13626,17125,79.5679,structural,keep null,Paid Search only; not applicable elsewhere.
+campaign_day,incremental_conversions_estimate,3075,17125,17.9562,structural,keep null,"Test-cell-only field (Creative A/B, Holdout)."
+campaign_day,quality_score,13626,17125,79.5679,structural,keep null,Paid Search only; not applicable elsewhere.
+channel_region_daily,spend_inr,92,30660,0.3001,error,"keep null, flagged by is_spend_missing",Real measurement gap; never zero-filled (S3).
+customer_dim,age,896,75000,1.1947,structural,keep null,Not provided at source; never imputed.
+customer_dim,age_clean,1056,75000,1.408,structural,keep null,Derived: null when age is missing or outside 18-80 (P2.07).
+customer_dim,annual_income_band,1474,75000,1.9653,structural,keep null,Not provided at source; never imputed.
+customer_dim,days_since_last_purchase,4478,75000,5.9707,structural,keep null,Never-purchaser: no purchase date exists.
+customer_dim,first_order_date,4478,75000,5.9707,structural,keep null,Never-purchaser: no first order exists.
+customer_history,age,1,150,0.6667,structural,keep null,Not provided at source; never imputed.
+customer_history,age_clean,2,150,1.3333,structural,keep null,Derived: null when age is missing or outside 18-80 (P2.07).
+customer_history,annual_income_band,1,150,0.6667,structural,keep null,Not provided at source; never imputed.
+customer_history,days_since_last_purchase,7,150,4.6667,structural,keep null,Never-purchaser: no purchase date exists.
+customer_history,first_order_date,7,150,4.6667,structural,keep null,Never-purchaser: no first order exists.
+touchpoint,campaign_id,114026,372260,30.6307,structural,keep null,Organic/Direct sessions have no campaign.
+touchpoint,contribution_margin_inr,351917,372260,94.5353,structural,keep null,"Purchase-only; outcome field, never imputed (S3)."
+touchpoint,customer_id,15624,372260,4.1971,structural,keep null,"Anonymous traffic (S18): kept in funnel and attribution, excluded from customer-level effects."
+touchpoint,discount_value_inr,351917,372260,94.5353,structural,keep null,"Purchase-only; outcome field, never imputed (S3)."
+touchpoint,order_id,351917,372260,94.5353,structural,keep null,Purchase-only field.
+touchpoint,order_value_inr,351917,372260,94.5353,structural,keep null,"Purchase-only; outcome field, never imputed (S3)."
+touchpoint,returned_within_30d,351917,372260,94.5353,structural,keep null,Purchase-only outcome field.

@@ -15,7 +15,7 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
-from shopsphere.timeutils import BUSINESS_TZ, parse_event_timestamp, parse_utc
+from shopsphere.timeutils import SOURCE_LOCAL_TZ, parse_event_timestamp, parse_utc
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 AUDIT_DIR = PROJECT_ROOT / "outputs" / "audit"
@@ -618,7 +618,7 @@ def naive_timestamp_zone_test(frames: Mapping[str, pd.DataFrame]) -> pd.DataFram
     readings = {
         "read as UTC": wall.dt.tz_localize("UTC"),
         "read as IST (+05:30)": wall.dt.tz_localize(
-            BUSINESS_TZ, ambiguous="NaT", nonexistent="NaT"
+            SOURCE_LOCAL_TZ, ambiguous="NaT", nonexistent="NaT"
         ).dt.tz_convert("UTC"),
     }
 
@@ -716,7 +716,7 @@ def business_date_basis(frames: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
     start, end = analytical_window()
 
     utc_dates = ts.dt.tz_localize(None).dt.normalize()
-    ist_dates = ts.dt.tz_convert(BUSINESS_TZ).dt.tz_localize(None).dt.normalize()
+    ist_dates = ts.dt.tz_convert(SOURCE_LOCAL_TZ).dt.tz_localize(None).dt.normalize()
 
     rows = [
         {

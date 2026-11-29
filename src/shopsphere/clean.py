@@ -17,7 +17,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 import pandas as pd
 
-from shopsphere.timeutils import parse_utc
+from shopsphere.timeutils import SOURCE_LOCAL_TZ, parse_event_timestamp, parse_utc
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 MAPPING_DIR = PROJECT_ROOT / "config" / "mappings"
@@ -277,6 +277,334 @@ def dedupe_counts(
 
 
 # ---------------------------------------------------------------------------
+# P2.05 — channel-region-day
+# ---------------------------------------------------------------------------
+def prepare_channel_region(
+    frame: pd.DataFrame,
+    region_map: Mapping[str, str],
+    *,
+    expected_rows: int | None = None,
+) -> pd.DataFrame:
+    """Normalise region, flag missing spend, and assert the grain is unchanged.
+
+    ``spend_inr`` nulls stay null and gain ``is_spend_missing``; they are never
+    zero-filled (S3). Normalisation is a relabel, so the row count must not move.
+    """
+    out = frame.rename(columns={"region": "region_raw"})
+    out["region"] = apply_mapping(out["region_raw"], region_map, column="channel_region_daily.region")
+    out["is_spend_missing"] = out["spend_inr"].isna()
+
+    if len(out) != len(frame):
+        raise AssertionError(f"channel-region row count changed: {len(frame)} -> {len(out)}")
+    if expected_rows is not None and len(out) != expected_rows:
+        raise AssertionError(f"expected {expected_rows} channel-region rows, got {len(out)}")
+
+    keys = ["performance_date", "channel", "region"]
+    duplicated = int(out.duplicated(keys).sum())
+    if duplicated:
+        raise AssertionError(f"channel-region key not unique after normalisation: {duplicated} dupes")
+
+    return out
+
+
+# ---------------------------------------------------------------------------
+# P2.06 — timestamps and the business-date basis
+# ---------------------------------------------------------------------------
+def add_event_time_columns(touchpoint: pd.DataFrame) -> pd.DataFrame:
+    """Add UTC/IST event timestamps and dates, and the declared ``business_date``.
+
+    ``business_date`` is the **UTC** calendar date (DQ-014). ``event_date_reported``
+    is kept untouched for audit only and is never used for joins.
+    """
+    timestamps = parse_event_timestamp(touchpoint["event_timestamp"])
+    if timestamps.isna().any():
+        raise ValueError("event_timestamp contains unparseable values")
+
+    ist = timestamps.dt.tz_convert(SOURCE_LOCAL_TZ)
+    out = touchpoint.assign(
+        event_ts_utc=timestamps,
+        event_ts_ist=ist,
+        event_date_utc=timestamps.dt.tz_localize(None).dt.normalize(),
+        event_date_ist=ist.dt.tz_localize(None).dt.normalize(),
+    )
+    out["business_date"] = out["event_date_utc"]
+    return out
+
+
+def _comparison_row(test: str, basis: str, joined: pd.DataFrame) -> dict[str, Any]:
+    """Summarise a touchpoint-vs-platform daily comparison."""
+    touchpoint_value = joined["touchpoint_value"].fillna(0).astype(float)
+    platform_value = joined["platform_value"].fillna(0).astype(float)
+    difference = touchpoint_value - platform_value
+
+    both_vary = touchpoint_value.std() > 0 and platform_value.std() > 0
+    correlation = float(touchpoint_value.corr(platform_value)) if both_vary else float("nan")
+    platform_total = float(platform_value.sum())
+
+    return {
+        "test": test,
+        "basis": basis,
+        "pairs": len(joined),
+        "touchpoint_total": int(touchpoint_value.sum()),
+        "platform_total": int(platform_total),
+        "exact_pairs": int((difference == 0).sum()),
+        "abs_difference": int(difference.abs().sum()),
+        "ratio_touchpoint_to_platform": (
+            round(float(touchpoint_value.sum()) / platform_total, 4) if platform_total else float("nan")
+        ),
+        "correlation": round(correlation, 4),
+        "platform_cells_without_touchpoints": int(joined["touchpoint_value"].isna().sum()),
+        "touchpoint_cells_without_platform": int(joined["platform_value"].isna().sum()),
+    }
+
+
+def business_date_reconciliation(
+    touchpoint: pd.DataFrame,
+    campaign_day: pd.DataFrame,
+    channel_region: pd.DataFrame,
+) -> pd.DataFrame:
+    """Test UTC against IST as the business-date basis (P2.06).
+
+    Two kinds of test, because they fail differently:
+
+    * **Orders** should reconcile almost exactly: every purchase event belongs to one
+      channel-region-day, so a wrong date basis moves orders into neighbouring cells.
+    * **Campaign volumes** cannot reconcile in magnitude — the touchpoint table is a
+      journey sample, not a census of 95M impressions — so only the *shape* can be
+      compared, via correlation.
+    """
+    results: list[dict[str, Any]] = []
+
+    for basis, date_column in (("UTC", "event_date_utc"), ("IST", "event_date_ist")):
+        purchases = touchpoint.loc[touchpoint["event_type"] == "purchase"]
+        counts = (
+            purchases.groupby([date_column, "channel", "region_observed"], observed=True)
+            .size()
+            .rename("touchpoint_value")
+            .reset_index()
+            .rename(columns={date_column: "business_date", "region_observed": "region"})
+        )
+        platform = channel_region[["performance_date", "channel", "region", "total_orders"]].rename(
+            columns={"performance_date": "business_date", "total_orders": "platform_value"}
+        )
+        joined = platform.merge(counts, on=["business_date", "channel", "region"], how="outer")
+        results.append(_comparison_row("purchases vs total_orders", basis, joined))
+
+        for event_type, platform_column in (
+            ("click", "clicks"),
+            ("impression", "impressions"),
+            ("landing_view", "landing_page_sessions"),
+        ):
+            counts = (
+                touchpoint.loc[touchpoint["event_type"] == event_type]
+                .groupby([date_column, "campaign_id"], observed=True)
+                .size()
+                .rename("touchpoint_value")
+                .reset_index()
+                .rename(columns={date_column: "business_date"})
+            )
+            platform = campaign_day[
+                ["performance_date", "campaign_id", platform_column]
+            ].rename(columns={"performance_date": "business_date", platform_column: "platform_value"})
+            joined = platform.merge(counts, on=["business_date", "campaign_id"], how="outer")
+            results.append(_comparison_row(f"{event_type} vs {platform_column}", basis, joined))
+
+    return pd.DataFrame(results)
+
+
+# ---------------------------------------------------------------------------
+# P2.07 — implausible-value policy
+# ---------------------------------------------------------------------------
+AGE_MIN, AGE_MAX = 18, 80
+
+
+def add_age_clean(customer: pd.DataFrame) -> pd.DataFrame:
+    """Add ``age_clean``: null outside 18–80 and null when already missing.
+
+    The original ``age`` is never modified and no customer is dropped.
+    """
+    age = customer["age"]
+    return customer.assign(age_clean=age.where(age.between(AGE_MIN, AGE_MAX)))
+
+
+def implausible_policy(
+    customer: pd.DataFrame,
+    touchpoint: pd.DataFrame,
+    campaign_day: pd.DataFrame,
+    channel_region: pd.DataFrame,
+) -> pd.DataFrame:
+    """Record a decision for every implausible-value check from P1.08."""
+    purchases = touchpoint.loc[touchpoint["event_type"] == "purchase"]
+    order_value = purchases["order_value_inr"]
+    margin = purchases["contribution_margin_inr"]
+
+    counts = {
+        "I01": int((customer["age"] < AGE_MIN).sum()),
+        "I02": int((customer["age"] > AGE_MAX).sum()),
+        "I03": int((order_value <= 0).sum()),
+        "I04": int((order_value > order_value.quantile(0.999)).sum()),
+        "I05": int((margin < 0).sum()),
+        "I06": int((margin > order_value).sum()),
+        "I07": int((purchases["discount_value_inr"] > order_value).sum()),
+        "I08": int((purchases["discount_value_inr"] / order_value > 0.90).sum()),
+        "I09": int(
+            (channel_region["avg_page_load_seconds"] > channel_region["avg_page_load_seconds"].quantile(0.999)).sum()
+        ),
+        "I10": int((channel_region["app_crash_rate"] > 0.15).sum()),
+        "I11": int((channel_region["spend_inr"] > 1.05 * channel_region["allocated_budget_inr"]).sum()),
+        "I12": int((campaign_day["actual_spend_inr"] > 1.05 * campaign_day["planned_budget_inr"]).sum()),
+        "I13": int((channel_region["competitor_intensity_index"] > 1).sum()),
+    }
+
+    decisions: dict[str, tuple[str, str, str]] = {
+        "I01": ("set null in age_clean, keep age", "Below the working range; small and sparse.", "DQ-015"),
+        "I02": ("set null in age_clean, keep age", "Above the working range; small and sparse.", "DQ-015"),
+        "I03": ("keep", "No zero or negative order values exist.", "DQ-015"),
+        "I04": ("keep", "High-value orders are plausible; list only.", "DQ-015"),
+        "I05": ("keep", "Real loss-making orders from deep discounts; a guardrail input, never clipped.", "DQ-015"),
+        "I06": ("keep", "No margin exceeds its order value.", "DQ-015"),
+        "I07": ("keep", "No discount exceeds its order value.", "DQ-015"),
+        "I08": ("keep, flag in analysis", "Near-total discounts are real; check against margin guardrail.", "DQ-015"),
+        "I09": ("keep", "Slow-load tail is a customer-experience guardrail, not a defect.", "DQ-015"),
+        "I10": ("keep", "Crash-rate tail is a guardrail, not a defect.", "DQ-015"),
+        "I11": ("keep", "No channel-region spend overrun exists.", "DQ-015"),
+        "I12": ("keep", "Planned budget is not a cap; Phase 9 budgets from actual spend.", "DQ-015"),
+        "I13": ("derive a rescaled column before use", "Mixed 0-1 and 0-100 scale; never use unscaled.", "DQ-015"),
+    }
+    missing = sorted(set(counts) - set(decisions))
+    if missing:
+        raise KeyError(f"no policy recorded for implausible checks: {missing}")
+
+    return pd.DataFrame(
+        [
+            {
+                "check_id": check_id,
+                "rows_flagged": counts[check_id],
+                "action": decisions[check_id][0],
+                "rationale": decisions[check_id][1],
+                "dq_id": decisions[check_id][2],
+            }
+            for check_id in counts
+        ]
+    )
+
+
+# ---------------------------------------------------------------------------
+# P2.08 — missingness policy
+# ---------------------------------------------------------------------------
+#: ``(table, column) -> (classification, action, rationale)``. Classification is one of
+#: ``structural`` (the null is meaningful and stays), ``error`` (a real measurement gap,
+#: flagged and never filled with zero) or ``fill`` (a logged cross-source rule).
+MISSINGNESS_POLICY: dict[tuple[str, str], tuple[str, str, str]] = {
+    # --- customer attributes -------------------------------------------------
+    ("customer_dim", "age"): (
+        "structural", "keep null", "Not provided at source; never imputed."
+    ),
+    ("customer_dim", "annual_income_band"): (
+        "structural", "keep null", "Not provided at source; never imputed."
+    ),
+    ("customer_dim", "first_order_date"): (
+        "structural", "keep null", "Never-purchaser: no first order exists."
+    ),
+    ("customer_dim", "days_since_last_purchase"): (
+        "structural", "keep null", "Never-purchaser: no purchase date exists."
+    ),
+    ("customer_dim", "age_clean"): (
+        "structural", "keep null", "Derived: null when age is missing or outside 18-80 (P2.07)."
+    ),
+    # --- event fields --------------------------------------------------------
+    ("touchpoint", "customer_id"): (
+        "structural",
+        "keep null",
+        "Anonymous traffic (S18): kept in funnel and attribution, excluded from customer-level effects.",
+    ),
+    ("touchpoint", "campaign_id"): (
+        "structural", "keep null", "Organic/Direct sessions have no campaign."
+    ),
+    ("touchpoint", "order_id"): (
+        "structural", "keep null", "Purchase-only field."
+    ),
+    ("touchpoint", "order_value_inr"): (
+        "structural", "keep null", "Purchase-only; outcome field, never imputed (S3)."
+    ),
+    ("touchpoint", "discount_value_inr"): (
+        "structural", "keep null", "Purchase-only; outcome field, never imputed (S3)."
+    ),
+    ("touchpoint", "contribution_margin_inr"): (
+        "structural", "keep null", "Purchase-only; outcome field, never imputed (S3)."
+    ),
+    ("touchpoint", "returned_within_30d"): (
+        "structural", "keep null", "Purchase-only outcome field."
+    ),
+    # --- platform-side gaps --------------------------------------------------
+    ("campaign_day", "actual_spend_inr"): (
+        "error",
+        "keep null, flagged by is_actual_spend_missing",
+        "Real measurement gap; never zero-filled (S3).",
+    ),
+    ("campaign_day", "attributed_revenue_7d_inr"): (
+        "error",
+        "keep null, flagged by is_attributed_revenue_missing",
+        "Real measurement gap; never zero-filled (S3).",
+    ),
+    ("campaign_day", "incremental_conversions_estimate"): (
+        "structural", "keep null", "Test-cell-only field (Creative A/B, Holdout)."
+    ),
+    ("campaign_day", "quality_score"): (
+        "structural", "keep null", "Paid Search only; not applicable elsewhere."
+    ),
+    ("campaign_day", "avg_ad_position"): (
+        "structural", "keep null", "Paid Search only; not applicable elsewhere."
+    ),
+    ("channel_region_daily", "spend_inr"): (
+        "error",
+        "keep null, flagged by is_spend_missing",
+        "Real measurement gap; never zero-filled (S3).",
+    ),
+}
+
+# customer_history carries the same attributes as the dimension.
+for _column in ("age", "annual_income_band", "first_order_date", "days_since_last_purchase", "age_clean"):
+    MISSINGNESS_POLICY[("customer_history", _column)] = MISSINGNESS_POLICY[("customer_dim", _column)]
+
+
+def missingness_policy(tables: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
+    """Describe the meaning and treatment of every null column in the clean tables."""
+    rows: list[dict[str, Any]] = []
+    unclassified: list[str] = []
+
+    for table, frame in tables.items():
+        for column in frame.columns:
+            nulls = int(frame[column].isna().sum())
+            if nulls == 0:
+                continue
+            policy = MISSINGNESS_POLICY.get((table, column))
+            if policy is None:
+                unclassified.append(f"{table}.{column}")
+                continue
+            classification, action, rationale = policy
+            rows.append(
+                {
+                    "table": table,
+                    "column": column,
+                    "null_count": nulls,
+                    "rows": len(frame),
+                    "null_pct": round(100 * nulls / len(frame), 4),
+                    "classification": classification,
+                    "action": action,
+                    "rationale": rationale,
+                }
+            )
+
+    if unclassified:
+        raise KeyError(f"null columns with no missingness policy: {unclassified}")
+
+    return pd.DataFrame(rows).sort_values(
+        ["table", "classification", "column"]
+    ).reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
 # Orchestration
 # ---------------------------------------------------------------------------
 def build_clean_tables(
@@ -285,10 +613,12 @@ def build_clean_tables(
     out_dir: Path | str | None = None,
     audit_dir: Path | str | None = None,
 ) -> dict[str, Any]:
-    """Build and save the Phase 2 tables for P2.01–P2.04.
+    """Build and save the Phase 2 clean tables for P2.01–P2.08.
 
-    Only the four tables in scope for this batch are written: ``customer_dim``,
-    ``customer_history``, ``touchpoint`` and ``campaign_day``. Later items extend this.
+    Writes ``customer_dim``, ``customer_history``, ``touchpoint``, ``campaign_day`` and
+    ``channel_region_daily`` to the configured clean directory, plus the evidence tables
+    (mapping coverage, duplicate proof, dedupe counts, business-date reconciliation,
+    implausible-value policy, missingness policy).
     """
     if settings is None:
         from shopsphere.io import load_settings
@@ -297,8 +627,10 @@ def build_clean_tables(
 
     destination = Path(out_dir) if out_dir is not None else PROJECT_ROOT / settings["paths"]["clean"]
     evidence = Path(audit_dir) if audit_dir is not None else PROJECT_ROOT / settings["paths"]["audit"]
+    tables_dir = PROJECT_ROOT / settings["paths"]["tables"]
     destination.mkdir(parents=True, exist_ok=True)
     evidence.mkdir(parents=True, exist_ok=True)
+    tables_dir.mkdir(parents=True, exist_ok=True)
 
     gender_map = load_mapping("gender")
     region_map = load_mapping("region")
@@ -306,11 +638,29 @@ def build_clean_tables(
     mappings = mapping_application_report(frames, gender_map, region_map)
     proof = duplicate_proof(frames)
 
+    # P2.02 / P2.07 — customers
     customer_dim, customer_history = dedupe_customer(
         frames["customer"], gender_map, region_map
     )
+    customer_dim = add_age_clean(customer_dim)
+    customer_history = add_age_clean(customer_history)
+
+    # P2.03 / P2.06 — touchpoints
     touchpoint, touchpoint_dropped = dedupe_touchpoint(frames["touchpoint"])
+    touchpoint = add_event_time_columns(touchpoint)
+
+    # P2.04 — campaign-day
     campaign_day, campaign_dropped = dedupe_campaign_day(frames["campaign_daily"])
+    # P2.08 — flag real gaps, never fill them
+    campaign_day = campaign_day.assign(
+        is_actual_spend_missing=campaign_day["actual_spend_inr"].isna(),
+        is_attributed_revenue_missing=campaign_day["attributed_revenue_7d_inr"].isna(),
+    )
+
+    # P2.05 — channel-region-day
+    channel_region = prepare_channel_region(
+        frames["channel_region_daily"], region_map, expected_rows=len(frames["channel_region_daily"])
+    )
 
     counts = dedupe_counts(
         customer_in=len(frames["customer"]),
@@ -322,12 +672,28 @@ def build_clean_tables(
         campaign_out=len(campaign_day),
     )
 
+    # P2.06 — evidence for the business-date decision
+    reconciliation = business_date_reconciliation(touchpoint, campaign_day, channel_region)
+
+    # P2.07 / P2.08 — policies
+    implausible = implausible_policy(customer_dim, touchpoint, campaign_day, channel_region)
+    missingness = missingness_policy(
+        {
+            "customer_dim": customer_dim,
+            "customer_history": customer_history,
+            "touchpoint": touchpoint,
+            "campaign_day": campaign_day,
+            "channel_region_daily": channel_region,
+        }
+    )
+
     written: dict[str, Path] = {}
     for name, frame in [
         ("customer_dim", customer_dim),
         ("customer_history", customer_history),
         ("touchpoint", touchpoint),
         ("campaign_day", campaign_day),
+        ("channel_region_daily", channel_region),
     ]:
         path = destination / f"{name}.parquet"
         frame.to_parquet(path, index=False)
@@ -336,17 +702,24 @@ def build_clean_tables(
     mappings.to_csv(evidence / "mapping_application.csv", index=False)
     proof.to_csv(evidence / "duplicate_proof.csv", index=False)
     counts.to_csv(evidence / "dedupe_counts.csv", index=False)
+    reconciliation.to_csv(evidence / "business_date_reconciliation.csv", index=False)
+    implausible.to_csv(evidence / "implausible_policy.csv", index=False)
+    missingness.to_csv(tables_dir / "missingness_policy.csv", index=False)
 
     return {
         "customer_dim": customer_dim,
         "customer_history": customer_history,
         "touchpoint": touchpoint,
         "campaign_day": campaign_day,
+        "channel_region_daily": channel_region,
         "touchpoint_dropped": touchpoint_dropped,
         "campaign_dropped": campaign_dropped,
         "mappings": mappings,
         "proof": proof,
         "counts": counts,
+        "reconciliation": reconciliation,
+        "implausible": implausible,
+        "missingness": missingness,
         "gender_map": gender_map,
         "region_map": region_map,
         "written": written,

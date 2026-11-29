@@ -18,15 +18,18 @@ reconciles on 99.64%, matching the 99.59% baseline of the rows whose offset *is*
 known. They are therefore IST, not UTC, and treating them as UTC shifts 7,428
 events by 5.5 hours — enough to move 4 events outside the declared data period.
 
-Nothing here decides the *business-date* convention (UTC vs IST) used for
-reporting; that is PLAN.md P2.06.
+Nothing here decides the *business-date* convention used for reporting. That was
+settled in PLAN.md P2.06 (`DQ-014`): an event's business date is its **UTC**
+calendar date, because that is the basis on which purchases reconcile exactly to
+`channel_region_daily.total_orders`. ``SOURCE_LOCAL_TZ`` is only the clock the
+offset-less values were written in; it is not the business date.
 """
 
 from __future__ import annotations
 
 import pandas as pd
 
-BUSINESS_TZ = "Asia/Kolkata"
+SOURCE_LOCAL_TZ = "Asia/Kolkata"
 
 FORMAT_UTC = "ISO-8601 UTC (Z)"
 FORMAT_IST = "ISO-8601 IST (+05:30)"
@@ -70,7 +73,7 @@ def parse_event_timestamp(series: pd.Series) -> pd.Series:
     if is_naive.any():
         parts.append(
             pd.to_datetime(series[is_naive], format="mixed", errors="coerce")
-            .dt.tz_localize(BUSINESS_TZ, ambiguous="NaT", nonexistent="NaT")
+            .dt.tz_localize(SOURCE_LOCAL_TZ, ambiguous="NaT", nonexistent="NaT")
             .dt.tz_convert("UTC")
         )
 

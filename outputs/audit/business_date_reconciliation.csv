@@ -1,0 +1,9 @@
+test,basis,pairs,touchpoint_total,platform_total,exact_pairs,abs_difference,ratio_touchpoint_to_platform,correlation,platform_cells_without_touchpoints,touchpoint_cells_without_platform
+purchases vs total_orders,UTC,30660,20343,20343,30660,0,1.0,1.0,17121,0
+click vs clicks,UTC,17125,63195,2948870,0,2885675,0.0214,0.6882,810,0
+impression vs impressions,UTC,17125,66185,95647037,0,95580852,0.0007,0.2955,737,0
+landing_view vs landing_page_sessions,UTC,17125,4395,2364317,0,2359922,0.0019,0.2173,13304,0
+purchases vs total_orders,IST,30671,20343,20343,23601,7802,1.0,0.8177,17145,11
+click vs clicks,IST,17167,63195,2948870,0,2885815,0.0214,0.6318,810,42
+impression vs impressions,IST,17166,66185,95647037,0,95580986,0.0007,0.2676,720,41
+landing_view vs landing_page_sessions,IST,17130,4395,2364317,0,2359936,0.0019,0.192,13313,5

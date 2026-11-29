@@ -1,0 +1,14 @@
+check_id,rows_flagged,action,rationale,dq_id
+I01,74,"set null in age_clean, keep age",Below the working range; small and sparse.,DQ-015
+I02,86,"set null in age_clean, keep age",Above the working range; small and sparse.,DQ-015
+I03,0,keep,No zero or negative order values exist.,DQ-015
+I04,21,keep,High-value orders are plausible; list only.,DQ-015
+I05,2390,keep,"Real loss-making orders from deep discounts; a guardrail input, never clipped.",DQ-015
+I06,0,keep,No margin exceeds its order value.,DQ-015
+I07,0,keep,No discount exceeds its order value.,DQ-015
+I08,1,"keep, flag in analysis",Near-total discounts are real; check against margin guardrail.,DQ-015
+I09,31,keep,"Slow-load tail is a customer-experience guardrail, not a defect.",DQ-015
+I10,7,keep,"Crash-rate tail is a guardrail, not a defect.",DQ-015
+I11,0,keep,No channel-region spend overrun exists.,DQ-015
+I12,2164,keep,Planned budget is not a cap; Phase 9 budgets from actual spend.,DQ-015
+I13,30660,derive a rescaled column before use,Mixed 0-1 and 0-100 scale; never use unscaled.,DQ-015

@@ -14,7 +14,7 @@ import pandas as pd
 import pytest
 
 from shopsphere.timeutils import (
-    BUSINESS_TZ,
+    SOURCE_LOCAL_TZ,
     FORMAT_IST,
     FORMAT_MISSING,
     FORMAT_NAIVE,
@@ -162,8 +162,9 @@ def test_parse_utc_handles_plain_iso() -> None:
     assert parsed.iloc[0] == pd.Timestamp("2026-05-16T23:59:00Z")
 
 
-def test_business_timezone_is_kolkata() -> None:
-    assert BUSINESS_TZ == "Asia/Kolkata"
+def test_source_local_timezone_is_kolkata() -> None:
+    """The offset-less timestamps are IST wall-clock (DQ-006)."""
+    assert SOURCE_LOCAL_TZ == "Asia/Kolkata"
 
 
 def test_offsetless_timestamps_reconcile_better_as_ist() -> None:
