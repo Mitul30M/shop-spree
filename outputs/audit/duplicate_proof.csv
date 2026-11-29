@@ -1,0 +1,4 @@
+table,key_columns,lineage_column,rows_in_duplicate_groups,duplicate_keys,columns_compared,columns_differing,n_differing_columns,identical_except_lineage
+customer,customer_id,record_updated_ts_utc,300,150,24,churn_180d_label,1,N
+touchpoint,touchpoint_id,ingestion_ts_utc,1400,700,26,none,0,Y
+campaign_daily,performance_date + campaign_id,record_loaded_ts_utc,160,80,22,none,0,Y

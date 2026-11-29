@@ -1,0 +1,4 @@
+table,column,rows,raw_distinct,canonical_distinct,unmapped_distinct,unmapped_values,nulls_preserved,rows_relabelled,status
+customer,gender,75150,16,4,0,,0,368,PASS
+customer,region,75150,24,6,0,,0,343,PASS
+channel_region_daily,region,30660,18,6,0,,0,99,PASS

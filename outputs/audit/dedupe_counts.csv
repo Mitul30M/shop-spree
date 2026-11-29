@@ -1,0 +1,5 @@
+table,rows_in,rows_out,rows_removed,reason
+customer_dim,75150,75000,150,latest snapshot per customer
+customer_history,0,150,0,superseded snapshots retained
+touchpoint,372960,372260,700,latest ingestion per touchpoint_id
+campaign_day,17205,17125,80,latest load per campaign-day

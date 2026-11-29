@@ -40,3 +40,7 @@ Special markers:
 2026-11-29 15:48 | P1.10 | done | evidence: outputs/audit/budget_window.csv, budget_window_summary.csv | window 2026-04-02..2026-06-30 (90 dates), both tables end 2026-06-30, all Baseline; paid baseline INR 6,438,173.30 (DQ-009)
 2026-11-29 15:48 | P1.11 | done | evidence: outputs/audit/data_audit_report.md | 11-section report generated from the audit tables (210 lines); no hand-written numbers
 2026-11-29 15:48 | P1.12 | done | evidence: tests/test_gate_p1.py | 41 tests pass; includes parse-rule unit tests and the per-channel-vs-total reconciliation guard
+2026-11-29 16:05 | P2.01 | done | evidence: config/mappings/gender_map.csv, config/mappings/region_map.csv, outputs/audit/mapping_application.csv | 16->4 genders, 24->6 regions over the union; 0 unmapped; apply_mapping raises on unknown
+2026-11-29 16:05 | P2.02 | done | evidence: data/cleaned/customer_dim.parquet, customer_history.parquet | 75,150 -> 75,000; 150 superseded snapshots kept; CUST0050000 churn label 1->0 (DQ-011)
+2026-11-29 16:05 | P2.03 | done | evidence: data/cleaned/touchpoint.parquet | 372,960 -> 372,260; proved identical across 26 columns except ingestion_ts_utc (DQ-012)
+2026-11-29 16:05 | P2.04 | done | evidence: data/cleaned/campaign_day.parquet | 17,205 -> 17,125; identical across 22 columns; spend corrected by INR 268,254.66 (DQ-013)

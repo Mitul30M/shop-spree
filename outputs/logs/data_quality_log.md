@@ -72,3 +72,31 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Why: S10 fixes the next quarter's paid budget at the last 90 observed days. Both tables end on 2026-06-30 and all 90 dates fall in the **Baseline** `budget_scenario`, so the window is unambiguous and free of scenario mixing. The end date is taken from the data, not the calendar.
 - Impact: This total is the fixed budget to be allocated in Phase 9; it is not rescaled to match any platform dashboard (S19). 12 paid rows in the window have null `spend_inr` (0.44%); they are **not** zero-filled. Filling only those rows from `allocated_budget_inr` raises the baseline to INR 6,455,215.04 (+0.26%), recorded as a sensitivity. Two channels are below the 8% floor on baseline share — **Display 7.67%** and **Email 4.52%** — so the floor, not the ±30% band, sets their lower bound.
 - Evidence: `outputs/audit/budget_window.csv`, `outputs/audit/budget_window_summary.csv`, `outputs/audit/spend_by_channel.csv`
+
+### DQ-010 | Phase 2 | customer + channel_region_daily | DECISION
+- What: `gender` and `region` are normalised through explicit lookup files in `config/mappings/` (`gender_map.csv`, `region_map.csv`). Raw labels are retained beside the canonical ones as `gender_raw` / `region_raw`.
+- Rows affected: `customer.gender` 16 spellings → 4 categories (368 rows relabelled); `customer.region` 24 spellings → 6 regions (343 rows relabelled); `channel_region_daily.region` 18 spellings → 6 regions (99 rows relabelled). 0 unmapped values; 0 nulls introduced.
+- Why: S2/§8 require explicit CSV mappings and an error on unmapped values, never a regex guess. The two region columns do not share a raw set (`customer.region` carries UPPERCASE variants that `channel_region_daily.region` never uses), so one mapping file covers the union and both columns are validated against it.
+- Impact: `apply_mapping` raises `ValueError` on any value outside the file, so a future extract with a new spelling stops the run instead of silently adding a seventh region. No key collisions are created: normalisation is a relabel, asserted to change 0 rows in the channel-region key (P2.05).
+- Evidence: `config/mappings/gender_map.csv`, `config/mappings/region_map.csv`, `outputs/audit/mapping_application.csv`
+
+### DQ-011 | Phase 2 | customer | EXCLUSION
+- What: Kept the latest `record_updated_ts_utc` per `customer_id` in `customer_dim` (75,000 rows); moved the 150 superseded snapshots to `customer_history`.
+- Rows affected: 150 of 75,150 (0.20%) moved, not deleted.
+- Why: the table is a snapshot log, not a dimension. Keeping both versions double-counts 150 customers in every aggregate.
+- Impact: `customer_id` is unique in `customer_dim`. For 149 of the 150 duplicated customers the two snapshots are identical apart from the timestamp; for **CUST0050000** `churn_180d_label` genuinely changed from 1 to 0 between two snapshots nine hours apart on 2026-06-03. That is direct evidence that these fields are time-varying as-of-mid-2026 state and must not be used as features for 2024–25 journeys (see DQ-007).
+- Evidence: `outputs/audit/duplicate_proof.csv`, `outputs/audit/dedupe_counts.csv`, `data/cleaned/customer_history.parquet`
+
+### DQ-012 | Phase 2 | touchpoint | EXCLUSION
+- What: Dropped duplicate `touchpoint_id` rows, keeping the latest `ingestion_ts_utc`.
+- Rows affected: 700 of 372,960 (0.19%) → 372,260 rows.
+- Why: **proved** first that all 26 non-lineage columns are identical inside every duplicate group (`columns_differing = none`). The rows differ only in `ingestion_ts_utc`.
+- Impact: event counts, journey composition and attribution credit are no longer inflated. The proof is an assertion inside `dedupe_touchpoint`, so a future extract whose duplicates differ in, say, `order_value_inr` raises instead of silently discarding a purchase.
+- Evidence: `outputs/audit/duplicate_proof.csv`, `outputs/audit/dedupe_counts.csv`, `data/cleaned/touchpoint.parquet`
+
+### DQ-013 | Phase 2 | campaign_daily | EXCLUSION
+- What: Dropped duplicate (`performance_date`, `campaign_id`) rows, keeping the latest `record_loaded_ts_utc`.
+- Rows affected: 80 of 17,205 (0.46%) → 17,125 rows.
+- Why: **proved** first that all 22 non-lineage columns are identical inside every duplicate pair, including the metrics.
+- Impact: because the duplicates carried **identical** spend, the raw table was counting that spend twice. `actual_spend_inr` is corrected from INR 55,465,620.74 to **INR 55,197,366.08** (−268,254.66, 0.48%); `attributed_revenue_7d_inr` from INR 114,415,548.85 to **INR 113,903,777.72** (−511,771.13, 0.45%). Any channel spend, ROAS or budget baseline computed on the raw table would have been 0.48% too high and would have looked plausible. This is the concrete form of the P1.02 inflation warning.
+- Evidence: `outputs/audit/duplicate_proof.csv`, `outputs/audit/dedupe_counts.csv`, `data/cleaned/campaign_day.parquet`

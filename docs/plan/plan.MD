@@ -156,10 +156,10 @@ shopsphere/
 
 **Goal:** analysis-ready tables, correct grain, every row accounted for. (Deliverable A.)
 
-- [ ] **P2.01** **Explicit mapping tables** in `config/mappings/`: `gender_map.csv` (→ Male, Female, Non-binary, Prefer not to say), `region_map.csv` (→ North, South, East, West, Central, North-East), covering **every** raw variant seen in P1.04. Unmapped values → raise an error, never guess. Apply to both customer and channel-region tables.
-- [ ] **P2.02** **Customers:** keep the latest `record_updated_ts_utc` per `customer_id` → `customer_dim` (**expected 75,000 rows**). Keep the older versions in `customer_history` (150 rows). Log counts.
-- [ ] **P2.03** **Touchpoints:** drop duplicate `touchpoint_id` keeping latest `ingestion_ts_utc` (**expected −700 rows → 372,260**). First **prove** the duplicates differ only in `ingestion_ts_utc`. Log.
-- [ ] **P2.04** **Campaign-day:** deduplicate (`performance_date`, `campaign_id`) keeping latest `record_loaded_ts_utc` (**expected −80 → 17,125**). Prove metrics were identical first. Log.
+- [x] **P2.01** **Explicit mapping tables** in `config/mappings/`: `gender_map.csv` (→ Male, Female, Non-binary, Prefer not to say), `region_map.csv` (→ North, South, East, West, Central, North-East), covering **every** raw variant seen in P1.04. Unmapped values → raise an error, never guess. Apply to both customer and channel-region tables.
+- [x] **P2.02** **Customers:** keep the latest `record_updated_ts_utc` per `customer_id` → `customer_dim` (**expected 75,000 rows**). Keep the older versions in `customer_history` (150 rows). Log counts.
+- [x] **P2.03** **Touchpoints:** drop duplicate `touchpoint_id` keeping latest `ingestion_ts_utc` (**expected −700 rows → 372,260**). First **prove** the duplicates differ only in `ingestion_ts_utc`. Log.
+- [x] **P2.04** **Campaign-day:** deduplicate (`performance_date`, `campaign_id`) keeping latest `record_loaded_ts_utc` (**expected −80 → 17,125**). Prove metrics were identical first. Log.
 - [ ] **P2.05** **Channel-region-day:** normalise region; assert the key is now unique and rows = 30,660. Keep `spend_inr` nulls as `NaN` plus an `is_spend_missing` flag. Do not impute.
 - [ ] **P2.06** **Timestamps and business date:** parse `event_timestamp` (UTC) → `event_ts_utc`, `event_ts_ist` (Asia/Kolkata), `event_date_ist`, `event_date_utc`. Test which date basis best reconciles touchpoint events to campaign-day reported volumes (e.g., click events per campaign-day vs `clicks`/`landing_page_sessions`) and to channel-region `total_orders` by purchase date. **Declare the business-date rule in the data-quality log.** Keep `event_date_reported` for audit only.
 - [ ] **P2.07** **Implausible values policy:** ages outside 18 to 80 → set to `NaN` in `age_clean` (keep original `age`); do not drop customers. Negative contribution margin is **real** (heavy discounts), so keep it. Log each rule and count.
