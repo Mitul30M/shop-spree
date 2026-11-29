@@ -1,0 +1,3 @@
+assignment,cells,journey_orders,platform_orders,exact_cells,abs_difference,max_abs_cell_difference
+purchase event channel (UTC date),30660,20343,20343,30660,0,0
+purchase event channel (IST date),30671,20343,20343,23601,7802,4

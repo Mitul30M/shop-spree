@@ -173,3 +173,26 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Why: the brief pairs a numerator from the 75,150-row table with the 75,000-row denominator. After dedupe only the 4,478 figure is internally consistent.
 - Impact: mean lifetime GMV must be quoted per population. Including never-purchasers gives **INR 26,225.32**; over purchasers only it is **INR 27,890.57 (+6.3%)**. Mean lifetime orders 7.07 vs 7.52. The 4,478 non-buyers are spread across all seven acquisition channels (366–845 each) and are treated as a conversion opportunity, not as missing data (S3).
 - Evidence: `outputs/tables/phase3_never_purchasers.csv`, `data/cleaned/customer_dim.parquet`
+
+### DQ-023 | Phase 4 | touchpoint | DECISION
+- What: Credit rules for all attribution methods, declared before any credit was computed.
+- Rows affected: 95,980 converted events, of which **75,637 are credit-eligible** (2–5 per converted journey) and 20,343 purchase events are excluded. Credit is allocated over **20,343 orders**.
+- Why / rules declared:
+  1. **Credit-eligible = every event in a converted journey except `purchase`.** The conversion is the outcome being explained, not a touch. In this data the last event before purchase is always `checkout_start`, and its channel equals the purchase channel in 20,343 of 20,343 orders, so including `purchase` would double-credit the closing channel and make last-touch identical to "the channel that sold".
+  2. **Ordering and tie-break**: `event_ts_utc`, then `touchpoint_id`. Zero duplicate (timestamp, id) pairs, so the order is deterministic.
+  3. **Organic and Direct are credit-eligible.** They are excluded from *paid* reporting only. Excluding them from attribution would not remove their credit; it would silently redistribute it to paid channels.
+  4. **Anonymous journeys are included** (530 of 20,343 converted journeys): credit attaches to a channel, not a person. They are excluded only from customer-level effect estimates.
+  5. **One order per journey** after deduplication (DQ-017), so "per order" and "per converted journey" are the same population.
+  - Position-based is 40% first / 40% last / 20% over the middle, with 1 touch → 100% and 2 touches → 50/50 (PLAN.md P4.03).
+- Impact: every attribution number in Phase 4 and every later use of channel credit is reproducible from these five rules plus the touchpoint table.
+- Evidence: `src/shopsphere/attribution.py`, `notebooks/phase-4-attribution.ipynb`
+
+### DQ-024 | Phase 4 | touchpoint | DISCREPANCY
+- What: The provided `attribution_credit_linear` and `attribution_credit_last_touch` columns are **journey-position weights, not order credit**, and cannot be summed by channel as an attribution input.
+- Rows affected: all 372,260 touchpoint rows (95,980 in converted journeys).
+- Why — three independent defects:
+  1. **Wrong population**: provided last-touch sums to **120,000** and linear to **119,999.98** — the number of journeys, not the 20,343 orders. Every journey, converted or not, distributes one unit of credit.
+  2. **Wrong denominator**: linear divides by every event *including* the `purchase` event, so weights are 1/3…1/6 rather than the 1/2…1/5 implied by the eligible touches, and the conversion is credited for causing itself.
+  3. **Rounding**: credits are stored to six decimals, so 6,114 converted journeys sum to 0.999999 or 1.000002.
+- Impact: credit is recomputed from the deduplicated touchpoints for every method (P4.01). The provided columns are retained for audit only. Summing them naively would overstate channel credit by a factor of 120,000 / 20,343 ≈ **5.9×**.
+- Evidence: `outputs/tables/phase4_provided_vs_recomputed.csv`, `src/shopsphere/attribution.py`

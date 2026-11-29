@@ -1,0 +1,8 @@
+measure,value,unit,note
+"provided linear credit, all rows",119999.977957,journey-credit,"allocated over all 120,000 journeys, not the 20,343 orders"
+"provided last-touch credit, all rows",120000.0,journey-credit,"1 on the last event of every journey, converted or not"
+orders requiring credit,20343.0,orders,the only correct denominator
+"provided linear credit, converted rows only",20343.00612,journey-credit,"population fixed, but the divisor still includes the purchase event"
+converted journeys whose provided linear sum != 1,6114.0,journeys,"six-decimal rounding, not a modelling choice"
+eligible touches per converted journey (min),2.0,touches,purchase event excluded
+eligible touches per converted journey (max),5.0,touches,purchase event excluded
