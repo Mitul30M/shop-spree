@@ -1,0 +1,8 @@
+earlier_stage,later_stage,journeys_skipping,journeys_reaching_later
+impression,click,5060,65014
+click,landing_view,32878,32878
+landing_view,site_search,3428,31319
+site_search,product_view,51817,74317
+product_view,add_to_cart,2036,48190
+add_to_cart,checkout_start,0,29342
+checkout_start,purchase,0,20343

@@ -154,3 +154,15 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Why: every one of the 9 is an **Organic or Direct** event dated exactly **one day after** its campaign's last active `performance_date` (e.g. CMP_SO_003 ends 2025-03-30, the events are dated 2025-03-31). This is residual campaign tagging on non-paid sessions after the campaign stopped running — the same pattern as DQ-004.
 - Impact: these rows are excluded from campaign-day joins (campaign-level metrics only). They remain in all event, journey, session, order and channel-region analysis, where their channel is Organic/Direct. No rescaling or back-dating is applied (S19).
 - Evidence: `outputs/audit/join_integrity.csv` (J02)
+
+### DQ-021 | Phase 3 | order | DECISION
+- What: Money definitions for the whole project, established empirically rather than assumed. `order_value_inr` is **gross** — the discount is **not** netted out.
+- Rows affected: 20,343 orders. Margin is below `order_value_inr − discount_value_inr` on **20,341 of 20,343 (99.99%)**, with a median implied cost of 84.00% of net. If the order value already netted the discount, margin would have to exceed net for most orders — the opposite of what the data shows.
+- Why: every revenue, ROAS and margin number in the report depends on this. Subtracting the discount from an already-net figure would understate revenue by 22.18%.
+- Impact / declared definitions:
+  - **Gross revenue** = `order_value_inr` as booked (INR 97,458,099.72 total). This is the default meaning of "revenue" throughout.
+  - **Net order value** = `order_value_inr − discount_value_inr` (INR 75,844,149.41) — what the customer pays before cost of goods.
+  - **Contribution margin** = `contribution_margin_inr` as given (INR 11,256,519.76; 11.55% of gross). May be negative; 2,395 orders are loss-making.
+  - **Return-adjusted revenue** = gross revenue excluding orders with `returned_within_30d = 1` (INR 89,318,747.53; 1,875 returned orders).
+  - Two orders (`ORD00007810`, `ORD00017318`) have margin above net, implying a negative cost. They are 1 in 10,000 and are kept, not corrected.
+- Evidence: `notebooks/phase-3-funnel-cohort-segments.ipynb` (money-definition cell), `data/cleaned/order.parquet`

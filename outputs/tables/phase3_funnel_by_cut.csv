@@ -1,0 +1,289 @@
+cut,cut_value,stage,journeys,journeys_reached,pct_of_cut,nested_in_previous,pct_of_previous_stage
+first_touch_channel,Affiliate,impression,9733,8034,82.54392273708004,True,
+first_touch_channel,Affiliate,click,9733,7309,75.0950375012843,False,
+first_touch_channel,Affiliate,landing_view,9733,523,5.373471694236104,False,
+first_touch_channel,Affiliate,site_search,9733,494,5.075516284804274,False,
+first_touch_channel,Affiliate,product_view,9733,5921,60.83427514640913,False,
+first_touch_channel,Affiliate,add_to_cart,9733,3808,39.12462755573821,False,
+first_touch_channel,Affiliate,checkout_start,9733,2271,23.33299085585123,True,59.63760504201681
+first_touch_channel,Affiliate,purchase,9733,1490,15.308743450118154,True,65.60986349625716
+first_touch_channel,Direct,impression,19163,2279,11.89270990972186,True,
+first_touch_channel,Direct,click,19163,2093,10.922089443197828,False,
+first_touch_channel,Direct,landing_view,19163,13440,70.13515629076866,False,
+first_touch_channel,Direct,site_search,19163,13012,67.9016855398424,False,
+first_touch_channel,Direct,product_view,19163,12112,63.20513489537129,False,
+first_touch_channel,Direct,add_to_cart,19163,8401,43.83969107133539,False,
+first_touch_channel,Direct,checkout_start,19163,5655,29.509993216093513,True,67.31341506963457
+first_touch_channel,Direct,purchase,19163,4274,22.303397171632835,True,75.57913351016799
+first_touch_channel,Display,impression,13118,11432,87.14743101082482,True,
+first_touch_channel,Display,click,13118,10047,76.5894191187681,False,
+first_touch_channel,Display,landing_view,13118,729,5.55724958072877,False,
+first_touch_channel,Display,site_search,13118,673,5.130355237078823,False,
+first_touch_channel,Display,product_view,13118,7758,59.14011282207654,False,
+first_touch_channel,Display,add_to_cart,13118,4469,34.06769324592163,False,
+first_touch_channel,Display,checkout_start,13118,2246,17.121512425674645,True,50.25732826135601
+first_touch_channel,Display,purchase,13118,1183,9.018143009605122,True,52.67141585040071
+first_touch_channel,Email,impression,13345,10428,78.14162607718247,True,
+first_touch_channel,Email,click,13345,9888,74.09516672911202,False,
+first_touch_channel,Email,landing_view,13345,777,5.822405395279131,False,
+first_touch_channel,Email,site_search,13345,748,5.6050955414012735,False,
+first_touch_channel,Email,product_view,13345,8454,63.349569127013865,False,
+first_touch_channel,Email,add_to_cart,13345,5657,42.390408392656425,False,
+first_touch_channel,Email,checkout_start,13345,3627,27.178718621206443,True,64.11525543574332
+first_touch_channel,Email,purchase,13345,2690,20.157362307980517,True,74.16597739178384
+first_touch_channel,Organic,impression,20335,2393,11.767887878042783,True,
+first_touch_channel,Organic,click,20335,2214,10.887632161298255,False,
+first_touch_channel,Organic,landing_view,20335,15043,73.97590361445783,False,
+first_touch_channel,Organic,site_search,20335,14123,69.4516842881731,False,
+first_touch_channel,Organic,product_view,20335,12659,62.252274403737395,False,
+first_touch_channel,Organic,add_to_cart,20335,8143,40.04425866732235,False,
+first_touch_channel,Organic,checkout_start,20335,5083,24.996311777723136,True,62.421711899791234
+first_touch_channel,Organic,purchase,20335,3593,17.669043521022868,True,70.68660240015738
+first_touch_channel,Paid Search,impression,22786,18082,79.35574475555165,True,
+first_touch_channel,Paid Search,click,22786,17111,75.09435618362153,False,
+first_touch_channel,Paid Search,landing_view,22786,1212,5.319055560431844,False,
+first_touch_channel,Paid Search,site_search,22786,1165,5.112788554375494,False,
+first_touch_channel,Paid Search,product_view,22786,14401,63.201088387606426,False,
+first_touch_channel,Paid Search,add_to_cart,22786,9613,42.18818572807864,False,
+first_touch_channel,Paid Search,checkout_start,22786,6017,26.40656543491618,True,62.59232289607823
+first_touch_channel,Paid Search,purchase,22786,4381,19.22671816027385,True,72.81037061658634
+first_touch_channel,Paid Social,impression,21520,18209,84.614312267658,True,
+first_touch_channel,Paid Social,click,21520,16352,75.98513011152416,False,
+first_touch_channel,Paid Social,landing_view,21520,1154,5.362453531598513,False,
+first_touch_channel,Paid Social,site_search,21520,1104,5.130111524163569,False,
+first_touch_channel,Paid Social,product_view,21520,13012,60.46468401486989,False,
+first_touch_channel,Paid Social,add_to_cart,21520,8099,37.63475836431227,False,
+first_touch_channel,Paid Social,checkout_start,21520,4443,20.645910780669144,True,54.85862452154587
+first_touch_channel,Paid Social,purchase,21520,2732,12.695167286245352,True,61.48998424487959
+last_touch_channel,Affiliate,impression,9716,8502,87.5051461506793,True,
+last_touch_channel,Affiliate,click,9716,7798,80.2593659942363,False,
+last_touch_channel,Affiliate,landing_view,9716,81,0.8336764100452861,False,
+last_touch_channel,Affiliate,site_search,9716,0,0.0,False,
+last_touch_channel,Affiliate,product_view,9716,5954,61.28036228900782,False,
+last_touch_channel,Affiliate,add_to_cart,9716,3803,39.14162206669411,False,
+last_touch_channel,Affiliate,checkout_start,9716,2238,23.034170440510497,True,58.84827767551933
+last_touch_channel,Affiliate,purchase,9716,1445,14.872375463153562,True,64.56657730116176
+last_touch_channel,Direct,impression,19162,358,1.8682809727585847,True,
+last_touch_channel,Direct,click,19162,0,0.0,False,
+last_touch_channel,Direct,landing_view,19162,15182,79.22972549838221,False,
+last_touch_channel,Direct,site_search,19162,15026,78.41561423650975,False,
+last_touch_channel,Direct,product_view,19162,12159,63.45371046863584,False,
+last_touch_channel,Direct,add_to_cart,19162,8547,44.60390355912744,False,
+last_touch_channel,Direct,checkout_start,19162,5842,30.487423024736458,True,68.35146835146836
+last_touch_channel,Direct,purchase,19162,4505,23.510072017534704,True,77.11400205409106
+last_touch_channel,Display,impression,13120,12284,93.6280487804878,True,
+last_touch_channel,Display,click,13120,10851,82.70579268292683,False,
+last_touch_channel,Display,landing_view,13120,125,0.9527439024390244,False,
+last_touch_channel,Display,site_search,13120,0,0.0,False,
+last_touch_channel,Display,product_view,13120,7694,58.64329268292683,False,
+last_touch_channel,Display,add_to_cart,13120,4279,32.614329268292686,False,
+last_touch_channel,Display,checkout_start,13120,2004,15.274390243902438,True,46.83337228324375
+last_touch_channel,Display,purchase,13120,908,6.920731707317073,True,45.30938123752495
+last_touch_channel,Email,impression,13398,11013,82.19883564711151,True,
+last_touch_channel,Email,click,13398,10608,79.17599641737573,False,
+last_touch_channel,Email,landing_view,13398,119,0.8881922675026124,False,
+last_touch_channel,Email,site_search,13398,0,0.0,False,
+last_touch_channel,Email,product_view,13398,8535,63.70353784146888,False,
+last_touch_channel,Email,add_to_cart,13398,5757,42.96909986565159,False,
+last_touch_channel,Email,checkout_start,13398,3753,28.011643528884907,True,65.1902032308494
+last_touch_channel,Email,purchase,13398,2826,21.09270040304523,True,75.29976019184652
+last_touch_channel,Organic,impression,20331,365,1.795287983867001,True,
+last_touch_channel,Organic,click,20331,0,0.0,False,
+last_touch_channel,Organic,landing_view,20331,17028,83.75387339530766,False,
+last_touch_channel,Organic,site_search,20331,16293,80.13870444149329,False,
+last_touch_channel,Organic,product_view,20331,12656,62.24976636663224,False,
+last_touch_channel,Organic,add_to_cart,20331,8227,40.465299296640595,False,
+last_touch_channel,Organic,checkout_start,20331,5108,25.12419457970587,True,62.08824601920506
+last_touch_channel,Organic,purchase,20331,3629,17.849589297132457,True,71.04541895066562
+last_touch_channel,Paid Search,impression,22838,19033,83.3391715561783,True,
+last_touch_channel,Paid Search,click,22838,18282,80.05079253875121,False,
+last_touch_channel,Paid Search,landing_view,22838,177,0.7750240826692355,False,
+last_touch_channel,Paid Search,site_search,22838,0,0.0,False,
+last_touch_channel,Paid Search,product_view,22838,14455,63.293633417987564,False,
+last_touch_channel,Paid Search,add_to_cart,22838,9723,42.573780541203256,False,
+last_touch_channel,Paid Search,checkout_start,22838,6194,27.12146422628952,True,63.70461791628098
+last_touch_channel,Paid Search,purchase,22838,4535,19.857255451440583,True,73.21601549886988
+last_touch_channel,Paid Social,impression,21435,19302,90.04898530440867,True,
+last_touch_channel,Paid Social,click,21435,17475,81.52554233729882,False,
+last_touch_channel,Paid Social,landing_view,21435,166,0.774434336365757,False,
+last_touch_channel,Paid Social,site_search,21435,0,0.0,False,
+last_touch_channel,Paid Social,product_view,21435,12864,60.013995801259625,False,
+last_touch_channel,Paid Social,add_to_cart,21435,7854,36.64100769769069,False,
+last_touch_channel,Paid Social,checkout_start,21435,4203,19.60811756473058,True,53.514132925897634
+last_touch_channel,Paid Social,purchase,21435,2495,11.639841380919057,True,59.36236021889127
+device_type,Android App,impression,58580,34431,58.77603277569136,True,
+device_type,Android App,click,58580,31669,54.06111300785251,False,
+device_type,Android App,landing_view,58580,16003,27.31819733697508,False,
+device_type,Android App,site_search,58580,15336,26.179583475588938,False,
+device_type,Android App,product_view,58580,36324,62.00751109593718,False,
+device_type,Android App,add_to_cart,58580,23629,40.33629224991465,False,
+device_type,Android App,checkout_start,58580,14515,24.778081256401503,True,61.428752803758094
+device_type,Android App,purchase,58580,10192,17.398429498122226,True,70.2170168790906
+device_type,Desktop Web,impression,18352,10847,59.10527462946818,True,
+device_type,Desktop Web,click,18352,9955,54.244768962510896,False,
+device_type,Desktop Web,landing_view,18352,4977,27.11965998256321,False,
+device_type,Desktop Web,site_search,18352,4686,25.534001743679163,False,
+device_type,Desktop Web,product_view,18352,11344,61.81342632955536,False,
+device_type,Desktop Web,add_to_cart,18352,7366,40.137314734088925,False,
+device_type,Desktop Web,checkout_start,18352,4521,24.634917175239757,True,61.376595166983435
+device_type,Desktop Web,purchase,18352,3158,17.207933740191805,True,69.85180269851803
+device_type,Mobile Web,impression,27680,16566,59.84826589595376,True,
+device_type,Mobile Web,click,27680,15092,54.52312138728324,False,
+device_type,Mobile Web,landing_view,27680,7688,27.77456647398844,False,
+device_type,Mobile Web,site_search,27680,7245,26.17413294797688,False,
+device_type,Mobile Web,product_view,27680,17100,61.77745664739884,False,
+device_type,Mobile Web,add_to_cart,27680,10933,39.497832369942195,False,
+device_type,Mobile Web,checkout_start,27680,6428,23.222543352601157,True,58.79447544132443
+device_type,Mobile Web,purchase,27680,4256,15.375722543352602,True,66.21032980709397
+device_type,iOS App,impression,15388,9013,58.57161424486613,True,
+device_type,iOS App,click,15388,8298,53.92513646997661,False,
+device_type,iOS App,landing_view,15388,4210,27.358981024174682,False,
+device_type,iOS App,site_search,15388,4052,26.332206914478814,False,
+device_type,iOS App,product_view,15388,9549,62.05484793345464,False,
+device_type,iOS App,add_to_cart,15388,6262,40.69404730959189,False,
+device_type,iOS App,checkout_start,15388,3878,25.201455679750456,True,61.92909613542
+device_type,iOS App,purchase,15388,2737,17.78658695087081,True,70.57761732851985
+platform,App,impression,73968,43444,58.733506381137786,True,
+platform,App,click,73968,39967,54.032825005407744,False,
+platform,App,landing_view,73968,20213,27.326681808349555,False,
+platform,App,site_search,73968,19388,26.211334631191868,False,
+platform,App,product_view,73968,45873,62.01735885788449,False,
+platform,App,add_to_cart,73968,29891,40.41071814838849,False,
+platform,App,checkout_start,73968,18393,24.866158338741077,True,61.53357197818742
+platform,App,purchase,73968,12929,17.47918018602639,True,70.29304626760181
+platform,Web,impression,46032,27413,59.552050747306225,True,
+platform,Web,click,46032,25047,54.41214807090719,False,
+platform,Web,landing_view,46032,12665,27.513468891206116,False,
+platform,Web,site_search,46032,11931,25.918925964546403,False,
+platform,Web,product_view,46032,28444,61.79179701077511,False,
+platform,Web,add_to_cart,46032,18299,39.75278067431352,False,
+platform,Web,checkout_start,46032,10949,23.785627389641988,True,59.833870703317125
+platform,Web,purchase,46032,7414,16.106187000347585,True,67.71394647913051
+region,Central,impression,13099,7682,58.645698144896556,True,
+region,Central,click,13099,7096,54.17207420413772,False,
+region,Central,landing_view,13099,3600,27.483013970532102,False,
+region,Central,site_search,13099,3422,26.124131613100236,False,
+region,Central,product_view,13099,8104,61.86731811588671,False,
+region,Central,add_to_cart,13099,5227,39.903809451103136,False,
+region,Central,checkout_start,13099,3258,24.872127643331552,True,62.330208532619096
+region,Central,purchase,13099,2283,17.428811359645774,True,70.07366482504604
+region,East,impression,19480,11564,59.36344969199179,True,
+region,East,click,19480,10576,54.29158110882957,False,
+region,East,landing_view,19480,5299,27.202258726899384,False,
+region,East,site_search,19480,5037,25.857289527720738,False,
+region,East,product_view,19480,12025,61.7299794661191,False,
+region,East,add_to_cart,19480,7852,40.30800821355236,False,
+region,East,checkout_start,19480,4768,24.476386036960985,True,60.72338257768721
+region,East,purchase,19480,3295,16.914784394250514,True,69.10654362416108
+region,North,impression,25064,14832,59.176508139163744,True,
+region,North,click,25064,13559,54.09751037344398,False,
+region,North,landing_view,25064,6853,27.342004468560486,False,
+region,North,site_search,25064,6532,26.061283115225024,False,
+region,North,product_view,25064,15480,61.76188956271944,False,
+region,North,add_to_cart,25064,9983,39.8300351101181,False,
+region,North,checkout_start,25064,6058,24.1701244813278,True,60.68316137433637
+region,North,purchase,25064,4185,16.697255027130545,True,69.08220534829977
+region,North-East,impression,7221,4249,58.84226561418086,True,
+region,North-East,click,7221,3892,53.89835202880487,False,
+region,North-East,landing_view,7221,1993,27.600055393989752,False,
+region,North-East,site_search,7221,1872,25.924387203988367,False,
+region,North-East,product_view,7221,4424,61.265752665835755,False,
+region,North-East,add_to_cart,7221,2890,40.02215759590084,False,
+region,North-East,checkout_start,7221,1764,24.428749480681347,True,61.03806228373703
+region,North-East,purchase,7221,1199,16.60434842819554,True,67.97052154195012
+region,South,impression,26325,15591,59.225071225071225,True,
+region,South,click,26325,14288,54.275403608736944,False,
+region,South,landing_view,26325,7190,27.31244064577398,False,
+region,South,site_search,26325,6855,26.03988603988604,False,
+region,South,product_view,26325,16371,62.18803418803419,False,
+region,South,add_to_cart,26325,10626,40.364672364672366,False,
+region,South,checkout_start,26325,6414,24.364672364672366,True,60.3613777526821
+region,South,purchase,26325,4480,17.018043684710353,True,69.84720922980979
+region,West,impression,28811,16939,58.79351636527715,True,
+region,West,click,28811,15603,54.1563985977578,False,
+region,West,landing_view,28811,7943,27.569331158238175,False,
+region,West,site_search,28811,7601,26.38228454409774,False,
+region,West,product_view,28811,17913,62.17416958800458,False,
+region,West,add_to_cart,28811,11612,40.30405053625351,False,
+region,West,checkout_start,28811,7080,24.5739474506265,True,60.9714088873579
+region,West,purchase,28811,4901,17.01086390614696,True,69.2231638418079
+customer_segment,Anonymous,impression,5322,3324,62.45772266065389,True,
+customer_segment,Anonymous,click,5322,2920,54.866591506952275,False,
+customer_segment,Anonymous,landing_view,5322,1574,29.575347613679067,False,
+customer_segment,Anonymous,site_search,5322,1400,26.305900037579857,False,
+customer_segment,Anonymous,product_view,5322,3081,57.891770011273955,False,
+customer_segment,Anonymous,add_to_cart,5322,1828,34.347989477639985,False,
+customer_segment,Anonymous,checkout_start,5322,967,18.169860954528374,True,52.89934354485777
+customer_segment,Anonymous,purchase,5322,530,9.958662157083802,True,54.80868665977249
+customer_segment,Category Loyalists,impression,17164,10038,58.482871125611744,True,
+customer_segment,Category Loyalists,click,17164,9233,53.792822185970635,False,
+customer_segment,Category Loyalists,landing_view,17164,4693,27.342111395945,False,
+customer_segment,Category Loyalists,site_search,17164,4486,26.13609881146586,False,
+customer_segment,Category Loyalists,product_view,17164,10745,62.60195758564437,False,
+customer_segment,Category Loyalists,add_to_cart,17164,6965,40.57911908646003,False,
+customer_segment,Category Loyalists,checkout_start,17164,4295,25.02330459100443,True,61.66547020818378
+customer_segment,Category Loyalists,purchase,17164,3034,17.67653227685854,True,70.64027939464493
+customer_segment,Convenience First,impression,22731,13431,59.08670977959615,True,
+customer_segment,Convenience First,click,22731,12336,54.26949980203246,False,
+customer_segment,Convenience First,landing_view,22731,6204,27.29312392767586,False,
+customer_segment,Convenience First,site_search,22731,5876,25.850160573665917,False,
+customer_segment,Convenience First,product_view,22731,14150,62.24979103427038,False,
+customer_segment,Convenience First,add_to_cart,22731,9168,40.33258545598522,False,
+customer_segment,Convenience First,checkout_start,22731,5577,24.534776296687344,True,60.83115183246073
+customer_segment,Convenience First,purchase,22731,3909,17.19677972812459,True,70.09144701452394
+customer_segment,Occasional Shoppers,impression,26948,15803,58.64257087724506,True,
+customer_segment,Occasional Shoppers,click,26948,14541,53.959477512245805,False,
+customer_segment,Occasional Shoppers,landing_view,26948,7398,27.45287219830785,False,
+customer_segment,Occasional Shoppers,site_search,26948,7091,26.313641086537036,False,
+customer_segment,Occasional Shoppers,product_view,26948,16735,62.101083568353864,False,
+customer_segment,Occasional Shoppers,add_to_cart,26948,10904,40.46311414576221,False,
+customer_segment,Occasional Shoppers,checkout_start,26948,6719,24.933204690515065,True,61.61958914159941
+customer_segment,Occasional Shoppers,purchase,26948,4662,17.29998515659789,True,69.38532519720196
+customer_segment,Premium Digital,impression,16111,9583,59.48109986965427,True,
+customer_segment,Premium Digital,click,16111,8741,54.254856930047794,False,
+customer_segment,Premium Digital,landing_view,16111,4360,27.06225560176277,False,
+customer_segment,Premium Digital,site_search,16111,4162,25.833281608838682,False,
+customer_segment,Premium Digital,product_view,16111,9895,61.41766494941344,False,
+customer_segment,Premium Digital,add_to_cart,16111,6483,40.23958785922662,False,
+customer_segment,Premium Digital,checkout_start,16111,3954,24.542238222332568,True,60.99028227672374
+customer_segment,Premium Digital,purchase,16111,2726,16.920116690459935,True,68.94284269094588
+customer_segment,Value Seekers,impression,31724,18678,58.876560332871016,True,
+customer_segment,Value Seekers,click,31724,17243,54.353171100743914,False,
+customer_segment,Value Seekers,landing_view,31724,8649,27.26327070987265,False,
+customer_segment,Value Seekers,site_search,31724,8304,26.175765981591223,False,
+customer_segment,Value Seekers,product_view,31724,19711,62.13277014247888,False,
+customer_segment,Value Seekers,add_to_cart,31724,12842,40.48039339301475,False,
+customer_segment,Value Seekers,checkout_start,31724,7830,24.68162905056109,True,60.97181124435446
+customer_segment,Value Seekers,purchase,31724,5482,17.28029252301097,True,70.01277139208173
+festival_flag,0,impression,102585,60910,59.37515231271628,True,
+festival_flag,0,click,102585,55761,54.35589998537798,False,
+festival_flag,0,landing_view,102585,28263,27.55081152215236,False,
+festival_flag,0,site_search,102585,26781,26.106155870741336,False,
+festival_flag,0,product_view,102585,63385,61.78778573865575,False,
+festival_flag,0,add_to_cart,102585,40723,39.69683676950821,False,
+festival_flag,0,checkout_start,102585,24556,23.937222790856364,True,60.30007612405766
+festival_flag,0,purchase,102585,16803,16.379587659014476,True,68.42726828473693
+festival_flag,1,impression,17415,9947,57.1174275050244,True,
+festival_flag,1,click,17415,9253,53.132357163364915,False,
+festival_flag,1,landing_view,17415,4615,26.50014355440712,False,
+festival_flag,1,site_search,17415,4538,26.0579959804766,False,
+festival_flag,1,product_view,17415,10932,62.773471145564166,False,
+festival_flag,1,add_to_cart,17415,7467,42.876830318690786,False,
+festival_flag,1,checkout_start,17415,4786,27.482055699109964,True,64.09535288603188
+festival_flag,1,purchase,17415,3540,20.327304048234282,True,73.9657333890514
+is_anonymous,0,impression,114678,67533,58.8892376916235,True,
+is_anonymous,0,click,114678,62094,54.14639250771726,False,
+is_anonymous,0,landing_view,114678,31304,27.297302010847766,False,
+is_anonymous,0,site_search,114678,29919,26.08957254224873,False,
+is_anonymous,0,product_view,114678,71236,62.118279007307414,False,
+is_anonymous,0,add_to_cart,114678,46362,40.42798095537069,False,
+is_anonymous,0,checkout_start,114678,28375,24.743193986640854,True,61.203140502998146
+is_anonymous,0,purchase,114678,19813,17.277071452240186,True,69.82555066079296
+is_anonymous,1,impression,5322,3324,62.45772266065389,True,
+is_anonymous,1,click,5322,2920,54.866591506952275,False,
+is_anonymous,1,landing_view,5322,1574,29.575347613679067,False,
+is_anonymous,1,site_search,5322,1400,26.305900037579857,False,
+is_anonymous,1,product_view,5322,3081,57.891770011273955,False,
+is_anonymous,1,add_to_cart,5322,1828,34.347989477639985,False,
+is_anonymous,1,checkout_start,5322,967,18.169860954528374,True,52.89934354485777
+is_anonymous,1,purchase,5322,530,9.958662157083802,True,54.80868665977249

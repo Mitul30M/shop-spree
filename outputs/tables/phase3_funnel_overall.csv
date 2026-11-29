@@ -1,0 +1,9 @@
+stage,journeys_reached,pct_of_journeys,reached_without_previous,nested_in_previous,pct_of_previous_stage,lost_from_previous
+impression,70857,59.0475,0,True,,
+click,65014,54.178333333333335,5060,False,,
+landing_view,32878,27.398333333333333,32878,False,,
+site_search,31319,26.099166666666665,3428,False,,
+product_view,74317,61.93083333333333,51817,False,,
+add_to_cart,48190,40.15833333333333,2036,False,,
+checkout_start,29342,24.451666666666668,0,True,60.88815106868645,18848.0
+purchase,20343,16.9525,0,True,69.33065230727286,8999.0
