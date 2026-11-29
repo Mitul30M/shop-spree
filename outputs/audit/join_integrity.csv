@@ -1,0 +1,4 @@
+check_id,from_table,to_table,join_keys,rows,matched,unmatched,match_pct,note
+J01,journey,customer_dim,customer_id,120000,114678,5322,95.565,"5,322 unmatched rows are anonymous (no customer exists); 0 orphans. Row count unchanged."
+J02,touchpoint,campaign_day,campaign_id + business_date,258234,258225,9,99.9965,Only rows carrying a campaign_id are tested. All unmatched rows are Direct/Organic events dated the day after their campaign's last active day (DQ-020).
+J03,purchase events,channel_region_daily,business_date + channel + region,20343,20343,0,100.0,Every purchase lands in a platform channel-region-day cell.

@@ -52,3 +52,7 @@ Special markers:
 2026-11-29 16:47 | P2.10 | done | evidence: data/cleaned/order.parquet | 20,343 rows, unique, all linked; 0 multi-order journeys — the Phase 1 "37" were duplicate rows (DQ-017)
 2026-11-29 16:47 | P2.11 | done | evidence: data/cleaned/session.parquet | 140,552 sessions; funnel 52.88/34.29/20.88/14.47%; session CVR 14.47% vs journey CVR 16.95%
 2026-11-29 16:47 | P2.12 | done | evidence: data/cleaned/calendar.parquet | 730 dates; festival flag identical to Festival Surge scenario; weather stored as cell-level aggregate (DQ-018)
+2026-11-29 17:17 | P2.13 | done | evidence: outputs/audit/join_integrity.csv, campaign_region_allocation.csv | journey->customer 95.57% (rest anonymous), touchpoint->campaign-day 99.9965%, purchases->channel-region 100%; allocation shares sum to 1 per campaign (DQ-019, DQ-020)
+2026-11-29 17:17 | P2.14 | done | evidence: outputs/audit/row_reconciliation.csv | 9 rows, every row has a reason and DQ id; dedupes balance 150/700/80; customer split accounts for all 75,150
+2026-11-29 17:17 | P2.15 | done | evidence: outputs/tables/clean_data_dictionary.csv | 213 columns across 9 tables described; 18 distinct money columns labelled
+2026-11-29 17:17 | P2.16 | done | evidence: tests/test_gate_p2.py | 35 tests pass; Gate 2 satisfied (all tables at grain, keys unique, no unexplained rows)

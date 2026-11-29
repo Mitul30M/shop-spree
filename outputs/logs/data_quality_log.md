@@ -135,3 +135,22 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Why: the two festival-related fields encode the same information twice; the weather field is a channel-region-day attribute that was never date-constant.
 - Impact: (a) **festival and scenario are perfectly confounded** — no analysis may claim to separate a "festival effect" from a "Festival Surge scenario effect", and they must not be used as independent covariates; (b) the calendar stores `any_weather_disruption` and `n_weather_disrupted_cells` as explicit aggregates, and weather must be joined at the channel-region-day grain, never at the date grain. The calendar also records `scenario_interpretation` (Constrained = "conservative" analogue, Festival Surge = "festival surge") because the source labels do not state what they mean.
 - Evidence: `data/cleaned/calendar.parquet`, `data/cleaned/channel_region_daily.parquet`
+
+### DQ-019 | Phase 2 | journey + order + session + calendar | DECISION
+- What: Built the four derived grains and declared the campaign -> region allocation rule.
+- Rows affected: `journey` 120,000 (one per `journey_id`); `order` 20,343 (one per `order_id`); `session` 140,552 (one per `session_id`); `calendar` 730 (one per date). No rows added or removed relative to their key grain.
+- Why / conventions declared:
+  - **Journey money sums over orders, not event rows.** A journey with no purchase is a **true zero** (it has no order, so it has no order value), which is not the same as a missing value and is not imputed.
+  - `festival_flag` = 1 if **any** event in the journey falls on a festival date, because journeys can span days.
+  - `any_payment_failure` is read across **all** events, because the source records the flag on `checkout_start`, never on purchase rows.
+  - `session.journey_converted` carries the journey-level outcome onto each session; session CVR and journey CVR use different denominators and are not interchangeable.
+  - **Campaign -> region allocation:** a campaign with a specific `target_region` is assigned **fully** to that region; an `All India` campaign is split by each region's share of that campaign's **sessions** in the journey data. Shares are asserted to sum to exactly 1 per campaign, so no spend is created or lost. 10 of 60 campaigns are `All India`.
+- Impact: these are the grains every later phase reads. Money is conserved across journey, order and session (INR 97,458,099.72 in all three), and the allocation shares are the declared basis for any campaign-day -> region split.
+- Evidence: `data/cleaned/journey.parquet`, `order.parquet`, `session.parquet`, `calendar.parquet`, `outputs/audit/campaign_region_allocation.csv`
+
+### DQ-020 | Phase 2 | touchpoint | DISCREPANCY
+- What: 9 touchpoint rows carry a `campaign_id` but do not join to `campaign_day` on (`campaign_id`, `business_date`): 258,234 rows tested, 258,225 matched (99.9965%), 9 unmatched.
+- Rows affected: 9 of 372,260 (0.0024%).
+- Why: every one of the 9 is an **Organic or Direct** event dated exactly **one day after** its campaign's last active `performance_date` (e.g. CMP_SO_003 ends 2025-03-30, the events are dated 2025-03-31). This is residual campaign tagging on non-paid sessions after the campaign stopped running — the same pattern as DQ-004.
+- Impact: these rows are excluded from campaign-day joins (campaign-level metrics only). They remain in all event, journey, session, order and channel-region analysis, where their channel is Organic/Direct. No rescaling or back-dating is applied (S19).
+- Evidence: `outputs/audit/join_integrity.csv` (J02)

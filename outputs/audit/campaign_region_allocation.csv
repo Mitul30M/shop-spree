@@ -1,0 +1,361 @@
+campaign_id,target_region,region,allocation_method,sessions,share
+CMP_AF_001,North-East,Central,target_region_full,210,0.0
+CMP_AF_001,North-East,East,target_region_full,260,0.0
+CMP_AF_001,North-East,North,target_region_full,306,0.0
+CMP_AF_001,North-East,North-East,target_region_full,95,1.0
+CMP_AF_001,North-East,South,target_region_full,350,0.0
+CMP_AF_001,North-East,West,target_region_full,378,0.0
+CMP_AF_002,North-East,Central,target_region_full,244,0.0
+CMP_AF_002,North-East,East,target_region_full,345,0.0
+CMP_AF_002,North-East,North,target_region_full,473,0.0
+CMP_AF_002,North-East,North-East,target_region_full,131,1.0
+CMP_AF_002,North-East,South,target_region_full,487,0.0
+CMP_AF_002,North-East,West,target_region_full,514,0.0
+CMP_AF_003,All India,Central,session_share,301,0.11392884178652536
+CMP_AF_003,All India,East,session_share,442,0.16729750189250567
+CMP_AF_003,All India,North,session_share,530,0.20060560181680545
+CMP_AF_003,All India,North-East,session_share,179,0.06775170325510976
+CMP_AF_003,All India,South,session_share,575,0.21763815291445873
+CMP_AF_003,All India,West,session_share,615,0.232778198334595
+CMP_AF_004,Central,Central,target_region_full,259,1.0
+CMP_AF_004,Central,East,target_region_full,389,0.0
+CMP_AF_004,Central,North,target_region_full,540,0.0
+CMP_AF_004,Central,North-East,target_region_full,158,0.0
+CMP_AF_004,Central,South,target_region_full,505,0.0
+CMP_AF_004,Central,West,target_region_full,603,0.0
+CMP_AF_005,South,Central,target_region_full,240,0.0
+CMP_AF_005,South,East,target_region_full,375,0.0
+CMP_AF_005,South,North,target_region_full,508,0.0
+CMP_AF_005,South,North-East,target_region_full,136,0.0
+CMP_AF_005,South,South,target_region_full,447,1.0
+CMP_AF_005,South,West,target_region_full,557,0.0
+CMP_AF_006,North-East,Central,target_region_full,195,0.0
+CMP_AF_006,North-East,East,target_region_full,323,0.0
+CMP_AF_006,North-East,North,target_region_full,437,0.0
+CMP_AF_006,North-East,North-East,target_region_full,110,1.0
+CMP_AF_006,North-East,South,target_region_full,367,0.0
+CMP_AF_006,North-East,West,target_region_full,434,0.0
+CMP_AF_007,Central,Central,target_region_full,287,1.0
+CMP_AF_007,Central,East,target_region_full,344,0.0
+CMP_AF_007,Central,North,target_region_full,482,0.0
+CMP_AF_007,Central,North-East,target_region_full,130,0.0
+CMP_AF_007,Central,South,target_region_full,455,0.0
+CMP_AF_007,Central,West,target_region_full,515,0.0
+CMP_AF_008,South,Central,target_region_full,285,0.0
+CMP_AF_008,South,East,target_region_full,455,0.0
+CMP_AF_008,South,North,target_region_full,551,0.0
+CMP_AF_008,South,North-East,target_region_full,178,0.0
+CMP_AF_008,South,South,target_region_full,591,1.0
+CMP_AF_008,South,West,target_region_full,663,0.0
+CMP_AF_009,North-East,Central,target_region_full,190,0.0
+CMP_AF_009,North-East,East,target_region_full,274,0.0
+CMP_AF_009,North-East,North,target_region_full,387,0.0
+CMP_AF_009,North-East,North-East,target_region_full,113,1.0
+CMP_AF_009,North-East,South,target_region_full,393,0.0
+CMP_AF_009,North-East,West,target_region_full,435,0.0
+CMP_AF_010,All India,Central,session_share,206,0.11045576407506702
+CMP_AF_010,All India,East,session_share,303,0.16246648793565685
+CMP_AF_010,All India,North,session_share,367,0.1967828418230563
+CMP_AF_010,All India,North-East,session_share,105,0.05630026809651475
+CMP_AF_010,All India,South,session_share,412,0.22091152815013404
+CMP_AF_010,All India,West,session_share,472,0.25308310991957106
+CMP_AF_011,West,Central,target_region_full,128,0.0
+CMP_AF_011,West,East,target_region_full,232,0.0
+CMP_AF_011,West,North,target_region_full,282,0.0
+CMP_AF_011,West,North-East,target_region_full,81,0.0
+CMP_AF_011,West,South,target_region_full,320,0.0
+CMP_AF_011,West,West,target_region_full,370,1.0
+CMP_AF_012,North-East,Central,target_region_full,105,0.0
+CMP_AF_012,North-East,East,target_region_full,151,0.0
+CMP_AF_012,North-East,North,target_region_full,228,0.0
+CMP_AF_012,North-East,North-East,target_region_full,75,1.0
+CMP_AF_012,North-East,South,target_region_full,204,0.0
+CMP_AF_012,North-East,West,target_region_full,254,0.0
+CMP_DI_001,North,Central,target_region_full,291,0.0
+CMP_DI_001,North,East,target_region_full,364,0.0
+CMP_DI_001,North,North,target_region_full,517,1.0
+CMP_DI_001,North,North-East,target_region_full,159,0.0
+CMP_DI_001,North,South,target_region_full,475,0.0
+CMP_DI_001,North,West,target_region_full,545,0.0
+CMP_DI_002,Central,Central,target_region_full,421,1.0
+CMP_DI_002,Central,East,target_region_full,587,0.0
+CMP_DI_002,Central,North,target_region_full,805,0.0
+CMP_DI_002,Central,North-East,target_region_full,222,0.0
+CMP_DI_002,Central,South,target_region_full,824,0.0
+CMP_DI_002,Central,West,target_region_full,909,0.0
+CMP_DI_003,Central,Central,target_region_full,449,1.0
+CMP_DI_003,Central,East,target_region_full,553,0.0
+CMP_DI_003,Central,North,target_region_full,763,0.0
+CMP_DI_003,Central,North-East,target_region_full,228,0.0
+CMP_DI_003,Central,South,target_region_full,780,0.0
+CMP_DI_003,Central,West,target_region_full,873,0.0
+CMP_DI_004,All India,Central,session_share,319,0.11629602624863289
+CMP_DI_004,All India,East,session_share,423,0.15421071819176085
+CMP_DI_004,All India,North,session_share,578,0.2107181917608458
+CMP_DI_004,All India,North-East,session_share,161,0.05869485964272694
+CMP_DI_004,All India,South,session_share,591,0.2154575282537368
+CMP_DI_004,All India,West,session_share,671,0.24462267590229675
+CMP_DI_005,East,Central,target_region_full,304,0.0
+CMP_DI_005,East,East,target_region_full,436,1.0
+CMP_DI_005,East,North,target_region_full,563,0.0
+CMP_DI_005,East,North-East,target_region_full,153,0.0
+CMP_DI_005,East,South,target_region_full,603,0.0
+CMP_DI_005,East,West,target_region_full,595,0.0
+CMP_DI_006,All India,Central,session_share,309,0.11377025036818851
+CMP_DI_006,All India,East,session_share,414,0.15243004418262152
+CMP_DI_006,All India,North,session_share,586,0.21575846833578793
+CMP_DI_006,All India,North-East,session_share,168,0.061855670103092786
+CMP_DI_006,All India,South,session_share,596,0.21944035346097202
+CMP_DI_006,All India,West,session_share,643,0.23674521354933725
+CMP_DI_007,North-East,Central,target_region_full,291,0.0
+CMP_DI_007,North-East,East,target_region_full,409,0.0
+CMP_DI_007,North-East,North,target_region_full,595,0.0
+CMP_DI_007,North-East,North-East,target_region_full,182,1.0
+CMP_DI_007,North-East,South,target_region_full,576,0.0
+CMP_DI_007,North-East,West,target_region_full,608,0.0
+CMP_DI_008,East,Central,target_region_full,302,0.0
+CMP_DI_008,East,East,target_region_full,431,1.0
+CMP_DI_008,East,North,target_region_full,555,0.0
+CMP_DI_008,East,North-East,target_region_full,165,0.0
+CMP_DI_008,East,South,target_region_full,573,0.0
+CMP_DI_008,East,West,target_region_full,605,0.0
+CMP_DI_009,South,Central,target_region_full,301,0.0
+CMP_DI_009,South,East,target_region_full,487,0.0
+CMP_DI_009,South,North,target_region_full,609,0.0
+CMP_DI_009,South,North-East,target_region_full,182,0.0
+CMP_DI_009,South,South,target_region_full,663,1.0
+CMP_DI_009,South,West,target_region_full,691,0.0
+CMP_DI_010,South,Central,target_region_full,231,0.0
+CMP_DI_010,South,East,target_region_full,424,0.0
+CMP_DI_010,South,North,target_region_full,516,0.0
+CMP_DI_010,South,North-East,target_region_full,154,0.0
+CMP_DI_010,South,South,target_region_full,563,1.0
+CMP_DI_010,South,West,target_region_full,635,0.0
+CMP_DI_011,North-East,Central,target_region_full,220,0.0
+CMP_DI_011,North-East,East,target_region_full,350,0.0
+CMP_DI_011,North-East,North,target_region_full,394,0.0
+CMP_DI_011,North-East,North-East,target_region_full,124,1.0
+CMP_DI_011,North-East,South,target_region_full,406,0.0
+CMP_DI_011,North-East,West,target_region_full,464,0.0
+CMP_DI_012,West,Central,target_region_full,143,0.0
+CMP_DI_012,West,East,target_region_full,209,0.0
+CMP_DI_012,West,North,target_region_full,271,0.0
+CMP_DI_012,West,North-East,target_region_full,74,0.0
+CMP_DI_012,West,South,target_region_full,314,0.0
+CMP_DI_012,West,West,target_region_full,360,1.0
+CMP_EM_001,All India,Central,session_share,278,0.10808709175738725
+CMP_EM_001,All India,East,session_share,432,0.16796267496111975
+CMP_EM_001,All India,North,session_share,534,0.20762052877138415
+CMP_EM_001,All India,North-East,session_share,165,0.06415241057542768
+CMP_EM_001,All India,South,session_share,577,0.22433903576982892
+CMP_EM_001,All India,West,session_share,586,0.22783825816485226
+CMP_EM_002,All India,Central,session_share,402,0.10864864864864865
+CMP_EM_002,All India,East,session_share,629,0.17
+CMP_EM_002,All India,North,session_share,759,0.20513513513513512
+CMP_EM_002,All India,North-East,session_share,204,0.055135135135135134
+CMP_EM_002,All India,South,session_share,803,0.21702702702702703
+CMP_EM_002,All India,West,session_share,903,0.24405405405405406
+CMP_EM_003,West,Central,target_region_full,396,0.0
+CMP_EM_003,West,East,target_region_full,672,0.0
+CMP_EM_003,West,North,target_region_full,853,0.0
+CMP_EM_003,West,North-East,target_region_full,249,0.0
+CMP_EM_003,West,South,target_region_full,904,0.0
+CMP_EM_003,West,West,target_region_full,943,1.0
+CMP_EM_004,East,Central,target_region_full,290,0.0
+CMP_EM_004,East,East,target_region_full,397,1.0
+CMP_EM_004,East,North,target_region_full,529,0.0
+CMP_EM_004,East,North-East,target_region_full,141,0.0
+CMP_EM_004,East,South,target_region_full,557,0.0
+CMP_EM_004,East,West,target_region_full,618,0.0
+CMP_EM_005,East,Central,target_region_full,398,0.0
+CMP_EM_005,East,East,target_region_full,574,1.0
+CMP_EM_005,East,North,target_region_full,705,0.0
+CMP_EM_005,East,North-East,target_region_full,202,0.0
+CMP_EM_005,East,South,target_region_full,843,0.0
+CMP_EM_005,East,West,target_region_full,913,0.0
+CMP_EM_006,East,Central,target_region_full,290,0.0
+CMP_EM_006,East,East,target_region_full,417,1.0
+CMP_EM_006,East,North,target_region_full,556,0.0
+CMP_EM_006,East,North-East,target_region_full,130,0.0
+CMP_EM_006,East,South,target_region_full,620,0.0
+CMP_EM_006,East,West,target_region_full,671,0.0
+CMP_EM_007,North-East,Central,target_region_full,326,0.0
+CMP_EM_007,North-East,East,target_region_full,461,0.0
+CMP_EM_007,North-East,North,target_region_full,690,0.0
+CMP_EM_007,North-East,North-East,target_region_full,164,1.0
+CMP_EM_007,North-East,South,target_region_full,710,0.0
+CMP_EM_007,North-East,West,target_region_full,739,0.0
+CMP_EM_008,North,Central,target_region_full,335,0.0
+CMP_EM_008,North,East,target_region_full,478,0.0
+CMP_EM_008,North,North,target_region_full,628,1.0
+CMP_EM_008,North,North-East,target_region_full,173,0.0
+CMP_EM_008,North,South,target_region_full,668,0.0
+CMP_EM_008,North,West,target_region_full,685,0.0
+CMP_EM_009,West,Central,target_region_full,316,0.0
+CMP_EM_009,West,East,target_region_full,460,0.0
+CMP_EM_009,West,North,target_region_full,610,0.0
+CMP_EM_009,West,North-East,target_region_full,165,0.0
+CMP_EM_009,West,South,target_region_full,650,0.0
+CMP_EM_009,West,West,target_region_full,700,1.0
+CMP_EM_010,Central,Central,target_region_full,303,1.0
+CMP_EM_010,Central,East,target_region_full,429,0.0
+CMP_EM_010,Central,North,target_region_full,538,0.0
+CMP_EM_010,Central,North-East,target_region_full,145,0.0
+CMP_EM_010,Central,South,target_region_full,601,0.0
+CMP_EM_010,Central,West,target_region_full,633,0.0
+CMP_EM_011,East,Central,target_region_full,258,0.0
+CMP_EM_011,East,East,target_region_full,360,1.0
+CMP_EM_011,East,North,target_region_full,448,0.0
+CMP_EM_011,East,North-East,target_region_full,132,0.0
+CMP_EM_011,East,South,target_region_full,508,0.0
+CMP_EM_011,East,West,target_region_full,537,0.0
+CMP_EM_012,North-East,Central,target_region_full,158,0.0
+CMP_EM_012,North-East,East,target_region_full,276,0.0
+CMP_EM_012,North-East,North,target_region_full,274,0.0
+CMP_EM_012,North-East,North-East,target_region_full,81,1.0
+CMP_EM_012,North-East,South,target_region_full,331,0.0
+CMP_EM_012,North-East,West,target_region_full,372,0.0
+CMP_PS_001,East,Central,target_region_full,602,0.0
+CMP_PS_001,East,East,target_region_full,921,1.0
+CMP_PS_001,East,North,target_region_full,1180,0.0
+CMP_PS_001,East,North-East,target_region_full,325,0.0
+CMP_PS_001,East,South,target_region_full,1243,0.0
+CMP_PS_001,East,West,target_region_full,1328,0.0
+CMP_PS_002,North-East,Central,target_region_full,598,0.0
+CMP_PS_002,North-East,East,target_region_full,934,0.0
+CMP_PS_002,North-East,North,target_region_full,1158,0.0
+CMP_PS_002,North-East,North-East,target_region_full,333,1.0
+CMP_PS_002,North-East,South,target_region_full,1256,0.0
+CMP_PS_002,North-East,West,target_region_full,1273,0.0
+CMP_PS_003,All India,Central,session_share,610,0.10515428374418204
+CMP_PS_003,All India,East,session_share,912,0.15721427340113772
+CMP_PS_003,All India,North,session_share,1202,0.20720565419755216
+CMP_PS_003,All India,North-East,session_share,368,0.06343733838993278
+CMP_PS_003,All India,South,session_share,1263,0.21772108257197034
+CMP_PS_003,All India,West,session_share,1446,0.24926736769522495
+CMP_PS_004,North-East,Central,target_region_full,639,0.0
+CMP_PS_004,North-East,East,target_region_full,935,0.0
+CMP_PS_004,North-East,North,target_region_full,1164,0.0
+CMP_PS_004,North-East,North-East,target_region_full,371,1.0
+CMP_PS_004,North-East,South,target_region_full,1261,0.0
+CMP_PS_004,North-East,West,target_region_full,1496,0.0
+CMP_PS_005,All India,Central,session_share,619,0.10920959774170784
+CMP_PS_005,All India,East,session_share,957,0.1688426252646436
+CMP_PS_005,All India,North,session_share,1163,0.20518701482004234
+CMP_PS_005,All India,North-East,session_share,327,0.057692307692307696
+CMP_PS_005,All India,South,session_share,1244,0.21947776993648554
+CMP_PS_005,All India,West,session_share,1358,0.239590684544813
+CMP_PS_006,Central,Central,target_region_full,565,1.0
+CMP_PS_006,Central,East,target_region_full,832,0.0
+CMP_PS_006,Central,North,target_region_full,1064,0.0
+CMP_PS_006,Central,North-East,target_region_full,327,0.0
+CMP_PS_006,Central,South,target_region_full,1125,0.0
+CMP_PS_006,Central,West,target_region_full,1267,0.0
+CMP_PS_007,South,Central,target_region_full,503,0.0
+CMP_PS_007,South,East,target_region_full,751,0.0
+CMP_PS_007,South,North,target_region_full,951,0.0
+CMP_PS_007,South,North-East,target_region_full,281,0.0
+CMP_PS_007,South,South,target_region_full,1060,1.0
+CMP_PS_007,South,West,target_region_full,1137,0.0
+CMP_PS_008,North,Central,target_region_full,461,0.0
+CMP_PS_008,North,East,target_region_full,684,0.0
+CMP_PS_008,North,North,target_region_full,884,1.0
+CMP_PS_008,North,North-East,target_region_full,284,0.0
+CMP_PS_008,North,South,target_region_full,924,0.0
+CMP_PS_008,North,West,target_region_full,957,0.0
+CMP_PS_009,North,Central,target_region_full,490,0.0
+CMP_PS_009,North,East,target_region_full,617,0.0
+CMP_PS_009,North,North,target_region_full,881,1.0
+CMP_PS_009,North,North-East,target_region_full,240,0.0
+CMP_PS_009,North,South,target_region_full,884,0.0
+CMP_PS_009,North,West,target_region_full,908,0.0
+CMP_PS_010,All India,Central,session_share,487,0.11068181818181819
+CMP_PS_010,All India,East,session_share,752,0.1709090909090909
+CMP_PS_010,All India,North,session_share,923,0.20977272727272728
+CMP_PS_010,All India,North-East,session_share,284,0.06454545454545454
+CMP_PS_010,All India,South,session_share,954,0.21681818181818183
+CMP_PS_010,All India,West,session_share,1000,0.22727272727272727
+CMP_PS_011,West,Central,target_region_full,437,0.0
+CMP_PS_011,West,East,target_region_full,685,0.0
+CMP_PS_011,West,North,target_region_full,827,0.0
+CMP_PS_011,West,North-East,target_region_full,252,0.0
+CMP_PS_011,West,South,target_region_full,867,0.0
+CMP_PS_011,West,West,target_region_full,956,1.0
+CMP_PS_012,North-East,Central,target_region_full,349,0.0
+CMP_PS_012,North-East,East,target_region_full,534,0.0
+CMP_PS_012,North-East,North,target_region_full,669,0.0
+CMP_PS_012,North-East,North-East,target_region_full,195,1.0
+CMP_PS_012,North-East,South,target_region_full,680,0.0
+CMP_PS_012,North-East,West,target_region_full,715,0.0
+CMP_SO_001,North,Central,target_region_full,481,0.0
+CMP_SO_001,North,East,target_region_full,758,0.0
+CMP_SO_001,North,North,target_region_full,968,1.0
+CMP_SO_001,North,North-East,target_region_full,274,0.0
+CMP_SO_001,North,South,target_region_full,970,0.0
+CMP_SO_001,North,West,target_region_full,1144,0.0
+CMP_SO_002,Central,Central,target_region_full,625,1.0
+CMP_SO_002,Central,East,target_region_full,983,0.0
+CMP_SO_002,Central,North,target_region_full,1239,0.0
+CMP_SO_002,Central,North-East,target_region_full,352,0.0
+CMP_SO_002,Central,South,target_region_full,1265,0.0
+CMP_SO_002,Central,West,target_region_full,1441,0.0
+CMP_SO_003,East,Central,target_region_full,487,0.0
+CMP_SO_003,East,East,target_region_full,732,1.0
+CMP_SO_003,East,North,target_region_full,945,0.0
+CMP_SO_003,East,North-East,target_region_full,267,0.0
+CMP_SO_003,East,South,target_region_full,1029,0.0
+CMP_SO_003,East,West,target_region_full,1042,0.0
+CMP_SO_004,East,Central,target_region_full,619,0.0
+CMP_SO_004,East,East,target_region_full,933,1.0
+CMP_SO_004,East,North,target_region_full,1141,0.0
+CMP_SO_004,East,North-East,target_region_full,380,0.0
+CMP_SO_004,East,South,target_region_full,1233,0.0
+CMP_SO_004,East,West,target_region_full,1375,0.0
+CMP_SO_005,West,Central,target_region_full,590,0.0
+CMP_SO_005,West,East,target_region_full,836,0.0
+CMP_SO_005,West,North,target_region_full,1052,0.0
+CMP_SO_005,West,North-East,target_region_full,316,0.0
+CMP_SO_005,West,South,target_region_full,1180,0.0
+CMP_SO_005,West,West,target_region_full,1263,1.0
+CMP_SO_006,East,Central,target_region_full,561,0.0
+CMP_SO_006,East,East,target_region_full,822,1.0
+CMP_SO_006,East,North,target_region_full,1008,0.0
+CMP_SO_006,East,North-East,target_region_full,315,0.0
+CMP_SO_006,East,South,target_region_full,1157,0.0
+CMP_SO_006,East,West,target_region_full,1243,0.0
+CMP_SO_007,South,Central,target_region_full,557,0.0
+CMP_SO_007,South,East,target_region_full,825,0.0
+CMP_SO_007,South,North,target_region_full,1123,0.0
+CMP_SO_007,South,North-East,target_region_full,328,0.0
+CMP_SO_007,South,South,target_region_full,1153,1.0
+CMP_SO_007,South,West,target_region_full,1270,0.0
+CMP_SO_008,All India,Central,session_share,412,0.11384360320530533
+CMP_SO_008,All India,East,session_share,589,0.16275214147554573
+CMP_SO_008,All India,North,session_share,753,0.20806852721746338
+CMP_SO_008,All India,North-East,session_share,216,0.059684995855208624
+CMP_SO_008,All India,South,session_share,782,0.21608179054987567
+CMP_SO_008,All India,West,session_share,867,0.23956894169660128
+CMP_SO_009,North-East,Central,target_region_full,487,0.0
+CMP_SO_009,North-East,East,target_region_full,739,0.0
+CMP_SO_009,North-East,North,target_region_full,939,0.0
+CMP_SO_009,North-East,North-East,target_region_full,269,1.0
+CMP_SO_009,North-East,South,target_region_full,1017,0.0
+CMP_SO_009,North-East,West,target_region_full,1104,0.0
+CMP_SO_010,North-East,Central,target_region_full,416,0.0
+CMP_SO_010,North-East,East,target_region_full,578,0.0
+CMP_SO_010,North-East,North,target_region_full,781,0.0
+CMP_SO_010,North-East,North-East,target_region_full,208,1.0
+CMP_SO_010,North-East,South,target_region_full,889,0.0
+CMP_SO_010,North-East,West,target_region_full,921,0.0
+CMP_SO_011,North,Central,target_region_full,329,0.0
+CMP_SO_011,North,East,target_region_full,474,0.0
+CMP_SO_011,North,North,target_region_full,677,1.0
+CMP_SO_011,North,North-East,target_region_full,186,0.0
+CMP_SO_011,North,South,target_region_full,659,0.0
+CMP_SO_011,North,West,target_region_full,771,0.0
+CMP_SO_012,South,Central,target_region_full,234,0.0
+CMP_SO_012,South,East,target_region_full,359,0.0
+CMP_SO_012,South,North,target_region_full,496,0.0
+CMP_SO_012,South,North-East,target_region_full,141,0.0
+CMP_SO_012,South,South,target_region_full,484,1.0
+CMP_SO_012,South,West,target_region_full,590,0.0

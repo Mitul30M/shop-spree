@@ -1,0 +1,10 @@
+table,source_table,grain,rows_in,rows_out,rows_removed,reason,dq_id
+customer_dim,customer,customer_id,75150,75000,150,kept the latest record_updated_ts_utc; superseded snapshots moved to customer_history,DQ-011
+customer_history,customer,superseded snapshot,150,150,0,the 150 superseded snapshots retained for audit,DQ-011
+touchpoint,touchpoint,touchpoint_id,372960,372260,700,duplicate touchpoint_id removed; proved identical except ingestion_ts_utc,DQ-012
+campaign_day,campaign_daily,performance_date + campaign_id,17205,17125,80,duplicate campaign-day removed; proved identical except record_loaded_ts_utc,DQ-013
+channel_region_daily,channel_region_daily,performance_date + channel + region,30660,30660,0,region relabel only; no rows added or removed,DQ-010
+journey,touchpoint,journey_id,120000,120000,0,aggregation: one row per journey_id,DQ-019
+order,touchpoint,order_id,20343,20343,0,aggregation: one row per purchase order_id,DQ-019
+session,touchpoint,session_id,140552,140552,0,aggregation: one row per session_id,DQ-019
+calendar,channel_region_daily,date,730,730,0,aggregation: one row per performance_date,DQ-019

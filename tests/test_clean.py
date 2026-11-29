@@ -423,9 +423,9 @@ def test_session_funnel_is_monotone() -> None:
 
 
 def test_session_order_value_sums_to_the_order_total() -> None:
-    sessions = pd.read_parquet(CLEAN / "session.parquet", columns=["order_value_inr"])
+    sessions = pd.read_parquet(CLEAN / "session.parquet", columns=["total_order_value_inr"])
     orders = pd.read_parquet(CLEAN / "order.parquet", columns=["order_value_inr"])
-    assert abs(sessions["order_value_inr"].sum() - orders["order_value_inr"].sum()) < 0.01
+    assert abs(sessions["total_order_value_inr"].sum() - orders["order_value_inr"].sum()) < 0.01
 
 
 # ---------------------------------------------------------------------------

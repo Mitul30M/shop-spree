@@ -15,6 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+import numpy as np
 import pandas as pd
 
 from shopsphere.timeutils import SOURCE_LOCAL_TZ, parse_event_timestamp, parse_utc
@@ -842,12 +843,554 @@ def build_session_table(touchpoint: pd.DataFrame, journeys: pd.DataFrame) -> pd.
     sessions["platform"] = first_event["platform"]
     sessions["region"] = first_event["region_observed"]
     sessions["n_orders"] = order_rollup["n_orders"].reindex(sessions.index, fill_value=0)
-    sessions["order_value_inr"] = order_rollup["order_value_inr"].reindex(sessions.index, fill_value=0)
+    sessions["total_order_value_inr"] = order_rollup["order_value_inr"].reindex(sessions.index, fill_value=0)
     sessions["journey_converted"] = (
         sessions["journey_id"].map(conversion).fillna(0).astype(int)
     )
 
     return sessions.reset_index()
+
+
+# ---------------------------------------------------------------------------
+# P2.13 — join integrity and the campaign -> region allocation rule
+# ---------------------------------------------------------------------------
+def join_integrity(
+    journeys: pd.DataFrame,
+    customer_dim: pd.DataFrame,
+    touchpoint: pd.DataFrame,
+    campaign_day: pd.DataFrame,
+    channel_region: pd.DataFrame,
+) -> pd.DataFrame:
+    """Report coverage for each documented join path."""
+    rows: list[dict[str, Any]] = []
+
+    # --- journey -> customer_dim (left join; row count must not change) -------
+    before = len(journeys)
+    joined = journeys[["journey_id", "customer_id"]].merge(
+        customer_dim[["customer_id"]], on="customer_id", how="left", indicator=True
+    )
+    if len(joined) != before:
+        raise AssertionError(f"journey -> customer changed row count: {before} -> {len(joined)}")
+    matched = int((joined["_merge"] == "both").sum())
+    anonymous = int(journeys["customer_id"].isna().sum())
+    rows.append(
+        {
+            "check_id": "J01",
+            "from_table": "journey",
+            "to_table": "customer_dim",
+            "join_keys": "customer_id",
+            "rows": before,
+            "matched": matched,
+            "unmatched": before - matched,
+            "match_pct": round(100 * matched / before, 4),
+            "note": f"{anonymous:,} unmatched rows are anonymous (no customer exists); 0 orphans. Row count unchanged.",
+        }
+    )
+
+    # --- touchpoint -> campaign_day on (campaign_id, business_date) -----------
+    with_campaign = touchpoint[touchpoint["campaign_id"].notna()]
+    campaign_keys = campaign_day[["campaign_id", "performance_date"]].drop_duplicates()
+    merged = with_campaign[["touchpoint_id", "campaign_id", "business_date", "channel"]].merge(
+        campaign_keys,
+        left_on=["campaign_id", "business_date"],
+        right_on=["campaign_id", "performance_date"],
+        how="left",
+        indicator=True,
+    )
+    rows_matched = int((merged["_merge"] == "both").sum())
+    unmatched_rows = merged[merged["_merge"] == "left_only"]
+    unmatched_channels = sorted(unmatched_rows["channel"].unique().tolist()) if len(unmatched_rows) else []
+    rows.append(
+        {
+            "check_id": "J02",
+            "from_table": "touchpoint",
+            "to_table": "campaign_day",
+            "join_keys": "campaign_id + business_date",
+            "rows": len(with_campaign),
+            "matched": rows_matched,
+            "unmatched": len(with_campaign) - rows_matched,
+            "match_pct": round(100 * rows_matched / len(with_campaign), 4),
+            "note": (
+                "Only rows carrying a campaign_id are tested. All unmatched rows are "
+                f"{'/'.join(unmatched_channels) or 'none'} events dated the day after their campaign's last active day (DQ-020)."
+            ),
+        }
+    )
+
+    # --- purchases -> channel_region_daily on (business_date, channel, region)
+    purchases = touchpoint[touchpoint["event_type"] == "purchase"]
+    platform_keys = channel_region[["performance_date", "channel", "region"]].drop_duplicates()
+    merged = purchases[["touchpoint_id", "business_date", "channel", "region_observed"]].merge(
+        platform_keys,
+        left_on=["business_date", "channel", "region_observed"],
+        right_on=["performance_date", "channel", "region"],
+        how="left",
+        indicator=True,
+    )
+    order_matched = int((merged["_merge"] == "both").sum())
+    rows.append(
+        {
+            "check_id": "J03",
+            "from_table": "purchase events",
+            "to_table": "channel_region_daily",
+            "join_keys": "business_date + channel + region",
+            "rows": len(purchases),
+            "matched": order_matched,
+            "unmatched": len(purchases) - order_matched,
+            "match_pct": round(100 * order_matched / len(purchases), 4),
+            "note": "Every purchase lands in a platform channel-region-day cell.",
+        }
+    )
+
+    return pd.DataFrame(rows)
+
+
+def campaign_region_allocation(
+    touchpoint: pd.DataFrame, campaign_day: pd.DataFrame
+) -> pd.DataFrame:
+    """Declare how campaign-day metrics are allocated to regions (P2.13).
+
+    Rule:
+
+    * a campaign whose ``target_region`` is a specific region is assigned **fully** to
+      that region;
+    * an ``All India`` campaign is split by each region's share of that campaign's
+      **sessions** in the journey data, because sessions are the finest campaign-level
+      regional signal available and they sum to the campaign total.
+
+    Shares are asserted to sum to exactly 1 per campaign, so no spend is created or lost.
+    """
+    varying = int((campaign_day.groupby("campaign_id")["target_region"].nunique() > 1).sum())
+    if varying:
+        raise AssertionError(f"target_region varies within {varying} campaigns")
+
+    sessions = (
+        touchpoint.dropna(subset=["campaign_id"])
+        .groupby(["campaign_id", "region_observed"])["session_id"]
+        .nunique()
+        .rename("sessions")
+        .reset_index()
+        .rename(columns={"region_observed": "region"})
+    )
+    target = campaign_day.groupby("campaign_id")["target_region"].first()
+
+    allocation = sessions.merge(target, on="campaign_id", how="left")
+    totals = allocation.groupby("campaign_id")["sessions"].transform("sum")
+    if (totals <= 0).any():
+        raise AssertionError("a campaign has no sessions; the session-share rule is undefined")
+
+    national = allocation["target_region"].eq("All India")
+    allocation["allocation_method"] = np.where(national, "session_share", "target_region_full")
+    allocation["share"] = np.where(
+        national,
+        allocation["sessions"] / totals,
+        (allocation["region"] == allocation["target_region"]).astype(float),
+    )
+
+    sums = allocation.groupby("campaign_id")["share"].sum()
+    if not np.allclose(sums.to_numpy(), 1.0):
+        raise AssertionError("allocation shares do not sum to 1 for every campaign")
+
+    return allocation[["campaign_id", "target_region", "region", "allocation_method", "sessions", "share"]]
+
+
+# ---------------------------------------------------------------------------
+# P2.14 — row reconciliation
+# ---------------------------------------------------------------------------
+def row_reconciliation(
+    frames: Mapping[str, pd.DataFrame],
+    customer_dim: pd.DataFrame,
+    customer_history: pd.DataFrame,
+    touchpoint: pd.DataFrame,
+    campaign_day: pd.DataFrame,
+    channel_region: pd.DataFrame,
+    journeys: pd.DataFrame,
+    orders: pd.DataFrame,
+    sessions: pd.DataFrame,
+    calendar: pd.DataFrame,
+) -> pd.DataFrame:
+    """Account for every row: what went in, what came out, and why."""
+    raw_customer = len(frames["customer"])
+    raw_touchpoint = len(frames["touchpoint"])
+    raw_campaign = len(frames["campaign_daily"])
+    raw_channel_region = len(frames["channel_region_daily"])
+
+    if len(customer_dim) + len(customer_history) != raw_customer:
+        raise AssertionError("customer rows are not fully accounted for")
+
+    rows = [
+        {
+            "table": "customer_dim",
+            "source_table": "customer",
+            "grain": "customer_id",
+            "rows_in": raw_customer,
+            "rows_out": len(customer_dim),
+            "rows_removed": raw_customer - len(customer_dim),
+            "reason": "kept the latest record_updated_ts_utc; superseded snapshots moved to customer_history",
+            "dq_id": "DQ-011",
+        },
+        {
+            "table": "customer_history",
+            "source_table": "customer",
+            "grain": "superseded snapshot",
+            "rows_in": len(customer_history),
+            "rows_out": len(customer_history),
+            "rows_removed": 0,
+            "reason": "the 150 superseded snapshots retained for audit",
+            "dq_id": "DQ-011",
+        },
+        {
+            "table": "touchpoint",
+            "source_table": "touchpoint",
+            "grain": "touchpoint_id",
+            "rows_in": raw_touchpoint,
+            "rows_out": len(touchpoint),
+            "rows_removed": raw_touchpoint - len(touchpoint),
+            "reason": "duplicate touchpoint_id removed; proved identical except ingestion_ts_utc",
+            "dq_id": "DQ-012",
+        },
+        {
+            "table": "campaign_day",
+            "source_table": "campaign_daily",
+            "grain": "performance_date + campaign_id",
+            "rows_in": raw_campaign,
+            "rows_out": len(campaign_day),
+            "rows_removed": raw_campaign - len(campaign_day),
+            "reason": "duplicate campaign-day removed; proved identical except record_loaded_ts_utc",
+            "dq_id": "DQ-013",
+        },
+        {
+            "table": "channel_region_daily",
+            "source_table": "channel_region_daily",
+            "grain": "performance_date + channel + region",
+            "rows_in": raw_channel_region,
+            "rows_out": len(channel_region),
+            "rows_removed": raw_channel_region - len(channel_region),
+            "reason": "region relabel only; no rows added or removed",
+            "dq_id": "DQ-010",
+        },
+        {
+            "table": "journey",
+            "source_table": "touchpoint",
+            "grain": "journey_id",
+            "rows_in": int(frames["touchpoint"]["journey_id"].nunique()),
+            "rows_out": len(journeys),
+            "rows_removed": 0,
+            "reason": "aggregation: one row per journey_id",
+            "dq_id": "DQ-019",
+        },
+        {
+            "table": "order",
+            "source_table": "touchpoint",
+            "grain": "order_id",
+            "rows_in": int(frames["touchpoint"]["order_id"].nunique()),
+            "rows_out": len(orders),
+            "rows_removed": 0,
+            "reason": "aggregation: one row per purchase order_id",
+            "dq_id": "DQ-019",
+        },
+        {
+            "table": "session",
+            "source_table": "touchpoint",
+            "grain": "session_id",
+            "rows_in": int(frames["touchpoint"]["session_id"].nunique()),
+            "rows_out": len(sessions),
+            "rows_removed": 0,
+            "reason": "aggregation: one row per session_id",
+            "dq_id": "DQ-019",
+        },
+        {
+            "table": "calendar",
+            "source_table": "channel_region_daily",
+            "grain": "date",
+            "rows_in": int(frames["channel_region_daily"]["performance_date"].nunique()),
+            "rows_out": len(calendar),
+            "rows_removed": 0,
+            "reason": "aggregation: one row per performance_date",
+            "dq_id": "DQ-019",
+        },
+    ]
+    return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# P2.15 — clean data dictionary
+# ---------------------------------------------------------------------------
+TABLE_COLUMN_DESCRIPTIONS: dict[tuple[str, str], str] = {}
+
+
+def _describe(table: str, descriptions: Mapping[str, str]) -> None:
+    for column, text in descriptions.items():
+        TABLE_COLUMN_DESCRIPTIONS[(table, column)] = text
+
+
+_CUSTOMER = {
+    "customer_id": "Customer identifier. Unique in customer_dim.",
+    "signup_date": "Date the customer signed up.",
+    "age": "Age in years exactly as recorded, including implausible values. Diagnostics only; never a model feature (S20).",
+    "gender_raw": "Gender as received, before mapping (16 spellings).",
+    "region_raw": "Region as received, before mapping (24 spellings).",
+    "state": "State as recorded.",
+    "city_tier": "City tier classification.",
+    "annual_income_band": "Declared annual income band; null where not provided.",
+    "preferred_language": "Preferred language.",
+    "preferred_device": "Preferred device class.",
+    "acquisition_channel": "Channel that acquired the customer.",
+    "loyalty_tier": "Loyalty tier as at the snapshot.",
+    "customer_segment": "Segment as at the snapshot.",
+    "personalisation_consent": "Consent to personalisation (Yes, No, Unknown).",
+    "app_user_flag": "1 if the customer has used the app.",
+    "experiment_group": "Experiment arm as at the snapshot.",
+    "first_order_date": "Date of the first order; null for never-purchasers.",
+    "lifetime_orders": "Lifetime order count as at the snapshot.",
+    "lifetime_gmv_inr": "Lifetime gross merchandise value in INR as at the snapshot.",
+    "return_rate_12m": "Return rate over the last 12 months as at the snapshot.",
+    "avg_discount_pct": "Average discount percentage as at the snapshot.",
+    "days_since_last_purchase": "Days since the last purchase; null for never-purchasers.",
+    "churn_180d_label": "Churn label over 180 days as at the snapshot; a target-style field, not a feature.",
+    "fraud_risk_band": "Fraud risk band; a targeting guardrail (S11).",
+    "record_updated_ts_utc": "Snapshot write timestamp in UTC; the dedupe tie-breaker.",
+    "gender": "Canonical gender: Male, Female, Non-binary or Prefer not to say.",
+    "region": "Canonical region: one of six.",
+    "age_clean": "Age with values outside 18-80 set to null. Original `age` is preserved.",
+}
+_describe("customer_dim", _CUSTOMER)
+_describe("customer_history", _CUSTOMER)
+TABLE_COLUMN_DESCRIPTIONS[("customer_history", "record_updated_ts_utc")] = (
+    "Snapshot write timestamp in UTC; this row is the earlier of the customer's two versions."
+)
+
+_describe(
+    "touchpoint",
+    {
+        "touchpoint_id": "Event identifier. Unique after deduplication.",
+        "journey_id": "Journey the event belongs to.",
+        "session_id": "Session the event belongs to.",
+        "customer_id": "Customer identifier; null for anonymous traffic (S18).",
+        "event_timestamp": "Raw event timestamp text as received; the source mixes offsets (DQ-002).",
+        "event_date_reported": "Source-reported event date. Audit only; never used for joins.",
+        "channel": "Channel the event was observed on, including Organic and Direct.",
+        "campaign_id": "Campaign identifier; null on Organic/Direct events without a campaign.",
+        "event_type": "Funnel event type (impression, click, product_view, ...).",
+        "touch_position": "Position of the event within the journey.",
+        "device_type": "Device class of the event.",
+        "platform": "Platform (Web or App).",
+        "product_category": "Product category involved in the event.",
+        "region_observed": "Region observed on the event; one of six canonical values.",
+        "experiment_group": "Experiment arm for this event, including Unassigned for anonymous traffic.",
+        "converted_within_7d": "Journey-level conversion flag; constant within a journey.",
+        "order_id": "Order identifier; purchase events only.",
+        "order_value_inr": "Order value in INR; purchase events only.",
+        "discount_value_inr": "Discount applied in INR; purchase events only.",
+        "contribution_margin_inr": "Contribution margin in INR; purchase events only. Negative values are real.",
+        "payment_failure_flag": "1 if the payment attempt failed; recorded on checkout_start events (0.81% of events).",
+        "returned_within_30d": "1 if the order was returned within 30 days; purchase events only.",
+        "fraud_review_flag": "1 if the event was flagged for fraud review.",
+        "attribution_credit_linear": "Linear attribution credit within the journey. Attribution, not incrementality (S6).",
+        "attribution_credit_last_touch": "Last-touch attribution credit within the journey. Attribution, not incrementality (S6).",
+        "source_system": "Source system that produced the event.",
+        "ingestion_ts_utc": "Warehouse ingestion timestamp in UTC; the dedupe tie-breaker.",
+        "event_ts_utc": "Parsed event timestamp in UTC. Offset-less values are read as IST wall-clock (DQ-006).",
+        "event_ts_ist": "The same instant expressed in IST, for display only.",
+        "event_date_utc": "UTC calendar date of the event.",
+        "event_date_ist": "IST calendar date of the event; differs from the UTC date for 23.06% of events.",
+        "business_date": "Declared business date, defined as the event's UTC calendar date (DQ-014).",
+    },
+)
+
+_describe(
+    "campaign_day",
+    {
+        "performance_date": "Campaign performance date.",
+        "campaign_id": "Campaign identifier; the prefix encodes the channel.",
+        "channel": "Paid channel the campaign belongs to.",
+        "campaign_objective": "Campaign objective as recorded by the platform.",
+        "target_segment": "Audience segment the campaign targets.",
+        "target_region": "Campaign target region; `All India` means national.",
+        "bid_strategy": "Bidding strategy.",
+        "creative_type": "Creative format.",
+        "experiment_cell": "Experiment cell (Creative A, Creative B, Holdout, or not in test).",
+        "planned_budget_inr": "Planned budget for the campaign-day in INR. Not a spending cap.",
+        "actual_spend_inr": "Actual spend in INR; null where not measured, flagged and never zero-filled.",
+        "impressions": "Impressions served for the campaign-day.",
+        "clicks": "Clicks recorded for the campaign-day.",
+        "landing_page_sessions": "Landing-page sessions attributed to the campaign-day.",
+        "attributed_conversions_7d": "Platform-attributed conversions within 7 days. Attribution, not incrementality (S6).",
+        "view_through_conversions": "View-through conversions within the platform window. Attribution, not incrementality (S6).",
+        "attributed_revenue_7d_inr": "Platform-attributed revenue within 7 days, in INR. Attribution, not incrementality (S6).",
+        "incremental_conversions_estimate": "Incrementality estimate; populated only for test cells.",
+        "quality_score": "Paid Search quality score; null outside Paid Search.",
+        "avg_ad_position": "Paid Search average ad position; null outside Paid Search.",
+        "currency": "Currency of the money columns (INR).",
+        "ingestion_batch_id": "Source ingestion batch identifier.",
+        "record_loaded_ts_utc": "Warehouse load timestamp in UTC; the dedupe tie-breaker.",
+        "is_actual_spend_missing": "1 where actual_spend_inr is null. Flag only, never filled.",
+        "is_attributed_revenue_missing": "1 where attributed_revenue_7d_inr is null. Flag only, never filled.",
+    },
+)
+
+_describe(
+    "channel_region_daily",
+    {
+        "performance_date": "Performance date of the channel-region cell.",
+        "channel": "Channel, including the non-paid Organic and Direct.",
+        "region_raw": "Region as received, before mapping.",
+        "allocated_budget_inr": "Budget allocated to the channel-region-day in INR.",
+        "spend_inr": "Spend in INR; null where not measured, flagged and never zero-filled.",
+        "reach": "Reach for the channel-region-day.",
+        "impressions": "Impressions for the channel-region-day.",
+        "clicks": "Clicks for the channel-region-day.",
+        "sessions": "Sessions for the channel-region-day.",
+        "new_customers": "New customers acquired in the cell.",
+        "total_orders": "Orders recorded in the cell. Reconciles exactly with purchase events on a UTC basis (DQ-014).",
+        "gross_revenue_inr": "Gross revenue in INR recorded by the platform for the cell.",
+        "cancelled_orders": "Cancelled orders in the cell.",
+        "returned_orders": "Returned orders in the cell.",
+        "customer_support_contacts": "Support contacts attributed to the cell.",
+        "avg_page_load_seconds": "Average page load time in seconds.",
+        "app_crash_rate": "App crash rate for the cell.",
+        "competitor_intensity_index": "Competitor intensity; mixes a 0-1 and a 0-100 scale in one column, so rescale before use.",
+        "festival_period_flag": "1 if the date is in a festival period; constant within a date.",
+        "weather_disruption_flag": "Weather disruption for this cell; varies within a date, so join at cell grain.",
+        "budget_scenario": "Budget scenario active on the date; constant within a date.",
+        "source_system": "Source system for the cell.",
+        "record_loaded_ts_utc": "Warehouse load timestamp in UTC.",
+        "region": "Canonical region: one of six.",
+        "is_spend_missing": "1 where spend_inr is null. Flag only, never filled.",
+    },
+)
+
+_describe(
+    "journey",
+    {
+        "journey_id": "Journey identifier. One row per journey.",
+        "customer_id": "Customer identifier; null for anonymous journeys (S18).",
+        "is_anonymous": "1 if the journey has no customer_id.",
+        "region": "Region of the journey's first event.",
+        "device_type": "Device class of the first event; constant within a journey.",
+        "platform": "Platform of the first event; constant within a journey.",
+        "experiment_group": "Experiment arm; constant within a journey.",
+        "first_event_ts_utc": "Timestamp of the first event in UTC.",
+        "last_event_ts_utc": "Timestamp of the last event in UTC.",
+        "first_event_date": "UTC business date of the first event.",
+        "last_event_date": "UTC business date of the last event.",
+        "n_events": "Number of events in the journey.",
+        "n_sessions": "Number of distinct sessions in the journey.",
+        "n_channels": "Number of distinct channels touched.",
+        "channels": "Pipe-separated sorted set of channels touched in the journey.",
+        "first_touch_channel": "Channel of the first event.",
+        "last_touch_channel": "Channel of the last event.",
+        "converted_within_7d": "1 if the journey converted within 7 days; constant within a journey.",
+        "n_purchase_rows": "Number of purchase events in the journey.",
+        "n_orders": "Number of distinct orders in the journey. 0 or 1 after deduplication (DQ-017).",
+        "total_order_value_inr": "Sum of order value over the journey's orders in INR. Zero means the journey has no order.",
+        "total_discount_value_inr": "Sum of discount over the journey's orders in INR. Zero means no order.",
+        "total_contribution_margin_inr": "Sum of contribution margin over the journey's orders in INR. Zero means no order; negative is real.",
+        "any_return": "1 if any order in the journey was returned.",
+        "any_payment_failure": "1 if any event in the journey had a payment failure (recorded on checkout_start).",
+        "festival_flag": "1 if any event in the journey falls on a festival date.",
+    },
+)
+
+_describe(
+    "order",
+    {
+        "order_id": "Order identifier. One row per order.",
+        "journey_id": "Journey that produced the order.",
+        "customer_id": "Customer identifier; null for anonymous orders.",
+        "order_ts_utc": "Purchase event timestamp in UTC.",
+        "business_date": "UTC business date of the purchase (DQ-014).",
+        "channel": "Channel of the purchase event.",
+        "region": "Region observed on the purchase event.",
+        "device_type": "Device class of the purchase event.",
+        "platform": "Platform of the purchase event.",
+        "experiment_group": "Experiment arm of the purchase event.",
+        "order_value_inr": "Order value in INR.",
+        "discount_value_inr": "Discount applied in INR.",
+        "contribution_margin_inr": "Contribution margin in INR; negative where the discount exceeds the margin, which is real.",
+        "returned_within_30d": "1 if the order was returned within 30 days.",
+        "orders_in_journey": "Number of orders in the parent journey (always 1 after deduplication).",
+        "is_anonymous": "1 if the order has no customer_id.",
+        "is_multi_order_journey": "1 if the parent journey has more than one order (always 0 here).",
+    },
+)
+
+_describe(
+    "session",
+    {
+        "session_id": "Session identifier. One row per session.",
+        "journey_id": "Journey the session belongs to.",
+        "customer_id": "Customer identifier; null for anonymous sessions.",
+        "is_anonymous": "1 if the session has no customer_id.",
+        "business_date": "UTC business date of the session's first event.",
+        "first_event_ts_utc": "Timestamp of the session's first event in UTC.",
+        "last_event_ts_utc": "Timestamp of the session's last event in UTC.",
+        "n_events": "Number of events in the session.",
+        "n_channels": "Number of distinct channels in the session.",
+        "channels": "Pipe-separated sorted set of channels touched in the session.",
+        "first_event_type": "Event type of the session's first event.",
+        "has_product_view": "1 if the session contains a product_view.",
+        "has_add_to_cart": "1 if the session contains an add_to_cart.",
+        "has_checkout_start": "1 if the session contains a checkout_start.",
+        "has_purchase": "1 if the session contains a purchase.",
+        "device_type": "Device class of the session's first event.",
+        "platform": "Platform of the session's first event.",
+        "region": "Region observed on the session's first event.",
+        "n_orders": "Number of orders placed in the session.",
+        "total_order_value_inr": "Sum of order value in the session, in INR. Zero means no order.",
+        "journey_converted": "Journey-level converted_within_7d carried onto each session.",
+    },
+)
+
+_describe(
+    "calendar",
+    {
+        "date": "Calendar date. One row per date in the data period.",
+        "budget_scenario": "Budget scenario active on the date; verified constant across channel-region cells.",
+        "festival_period_flag": "1 if the date is in a festival period. Identical to the Festival Surge scenario (DQ-018).",
+        "any_weather_disruption": "1 if any channel-region cell on the date had a weather disruption.",
+        "n_weather_disrupted_cells": "Number of the 42 channel-region cells with weather_disruption_flag = 1.",
+        "n_channel_region_cells": "Number of channel-region cells contributing to the date (42).",
+        "scenario_interpretation": "Plain-language reading of budget_scenario: baseline, conservative or festival surge.",
+        "year": "Calendar year.",
+        "month": "Calendar month (1-12).",
+        "quarter": "Calendar quarter (1-4).",
+        "is_weekend": "1 if the date is a Saturday or Sunday.",
+    },
+)
+
+
+def clean_data_dictionary(tables: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
+    """Describe every column of every clean table.
+
+    Raises if a column has no description, so the dictionary cannot silently fall behind
+    the tables.
+    """
+    rows: list[dict[str, Any]] = []
+    missing: list[str] = []
+
+    for table, frame in tables.items():
+        for column in frame.columns:
+            description = TABLE_COLUMN_DESCRIPTIONS.get((table, column))
+            if not description:
+                missing.append(f"{table}.{column}")
+                continue
+            policy = MISSINGNESS_POLICY.get((table, column))
+            rows.append(
+                {
+                    "table": table,
+                    "column": column,
+                    "dtype": str(frame[column].dtype),
+                    "is_money": "Y" if column.endswith("_inr") else "N",
+                    "null_policy": policy[0] if policy else "none",
+                    "description": description,
+                }
+            )
+
+    if missing:
+        raise KeyError(f"columns with no data-dictionary description: {missing}")
+
+    return pd.DataFrame(rows)
 
 
 # ---------------------------------------------------------------------------
@@ -944,11 +1487,44 @@ def build_clean_tables(
     )
 
     # P2.06 — evidence for the business-date decision
-    reconciliation = business_date_reconciliation(touchpoint, campaign_day, channel_region)
+    date_reconciliation = business_date_reconciliation(touchpoint, campaign_day, channel_region)
 
     # P2.07 / P2.08 — policies
     implausible = implausible_policy(customer_dim, touchpoint, campaign_day, channel_region)
     missingness = missingness_policy(
+        {
+            "customer_dim": customer_dim,
+            "customer_history": customer_history,
+            "touchpoint": touchpoint,
+            "campaign_day": campaign_day,
+            "channel_region_daily": channel_region,
+            "journey": journeys,
+            "order": orders,
+            "session": sessions,
+            "calendar": calendar,
+        }
+    )
+
+    # P2.13 — join integrity and the declared allocation rule
+    joins = join_integrity(journeys, customer_dim, touchpoint, campaign_day, channel_region)
+    allocation = campaign_region_allocation(touchpoint, campaign_day)
+
+    # P2.14 — every row accounted for
+    row_recon = row_reconciliation(
+        frames,
+        customer_dim,
+        customer_history,
+        touchpoint,
+        campaign_day,
+        channel_region,
+        journeys,
+        orders,
+        sessions,
+        calendar,
+    )
+
+    # P2.15 — the clean data dictionary
+    dictionary = clean_data_dictionary(
         {
             "customer_dim": customer_dim,
             "customer_history": customer_history,
@@ -981,9 +1557,13 @@ def build_clean_tables(
     mappings.to_csv(evidence / "mapping_application.csv", index=False)
     proof.to_csv(evidence / "duplicate_proof.csv", index=False)
     counts.to_csv(evidence / "dedupe_counts.csv", index=False)
-    reconciliation.to_csv(evidence / "business_date_reconciliation.csv", index=False)
+    date_reconciliation.to_csv(evidence / "business_date_reconciliation.csv", index=False)
+    row_recon.to_csv(evidence / "row_reconciliation.csv", index=False)
+    joins.to_csv(evidence / "join_integrity.csv", index=False)
+    allocation.to_csv(evidence / "campaign_region_allocation.csv", index=False)
     implausible.to_csv(evidence / "implausible_policy.csv", index=False)
     missingness.to_csv(tables_dir / "missingness_policy.csv", index=False)
+    dictionary.to_csv(tables_dir / "clean_data_dictionary.csv", index=False)
 
     return {
         "customer_dim": customer_dim,
@@ -1000,7 +1580,11 @@ def build_clean_tables(
         "mappings": mappings,
         "proof": proof,
         "counts": counts,
-        "reconciliation": reconciliation,
+        "date_reconciliation": date_reconciliation,
+        "row_reconciliation": row_recon,
+        "joins": joins,
+        "allocation": allocation,
+        "dictionary": dictionary,
         "implausible": implausible,
         "missingness": missingness,
         "gender_map": gender_map,

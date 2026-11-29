@@ -1,0 +1,214 @@
+table,column,dtype,is_money,null_policy,description
+customer_dim,customer_id,str,N,none,Customer identifier. Unique in customer_dim.
+customer_dim,signup_date,datetime64[us],N,none,Date the customer signed up.
+customer_dim,age,float64,N,structural,"Age in years exactly as recorded, including implausible values. Diagnostics only; never a model feature (S20)."
+customer_dim,gender_raw,str,N,none,"Gender as received, before mapping (16 spellings)."
+customer_dim,region_raw,str,N,none,"Region as received, before mapping (24 spellings)."
+customer_dim,state,str,N,none,State as recorded.
+customer_dim,city_tier,str,N,none,City tier classification.
+customer_dim,annual_income_band,str,N,structural,Declared annual income band; null where not provided.
+customer_dim,preferred_language,str,N,none,Preferred language.
+customer_dim,preferred_device,str,N,none,Preferred device class.
+customer_dim,acquisition_channel,str,N,none,Channel that acquired the customer.
+customer_dim,loyalty_tier,str,N,none,Loyalty tier as at the snapshot.
+customer_dim,customer_segment,str,N,none,Segment as at the snapshot.
+customer_dim,personalisation_consent,str,N,none,"Consent to personalisation (Yes, No, Unknown)."
+customer_dim,app_user_flag,int64,N,none,1 if the customer has used the app.
+customer_dim,experiment_group,str,N,none,Experiment arm as at the snapshot.
+customer_dim,first_order_date,datetime64[us],N,structural,Date of the first order; null for never-purchasers.
+customer_dim,lifetime_orders,int64,N,none,Lifetime order count as at the snapshot.
+customer_dim,lifetime_gmv_inr,float64,Y,none,Lifetime gross merchandise value in INR as at the snapshot.
+customer_dim,return_rate_12m,float64,N,none,Return rate over the last 12 months as at the snapshot.
+customer_dim,avg_discount_pct,float64,N,none,Average discount percentage as at the snapshot.
+customer_dim,days_since_last_purchase,float64,N,structural,Days since the last purchase; null for never-purchasers.
+customer_dim,churn_180d_label,int64,N,none,"Churn label over 180 days as at the snapshot; a target-style field, not a feature."
+customer_dim,fraud_risk_band,str,N,none,Fraud risk band; a targeting guardrail (S11).
+customer_dim,record_updated_ts_utc,str,N,none,Snapshot write timestamp in UTC; the dedupe tie-breaker.
+customer_dim,gender,str,N,none,"Canonical gender: Male, Female, Non-binary or Prefer not to say."
+customer_dim,region,str,N,none,Canonical region: one of six.
+customer_dim,age_clean,float64,N,structural,Age with values outside 18-80 set to null. Original `age` is preserved.
+customer_history,customer_id,str,N,none,Customer identifier. Unique in customer_dim.
+customer_history,signup_date,datetime64[us],N,none,Date the customer signed up.
+customer_history,age,float64,N,structural,"Age in years exactly as recorded, including implausible values. Diagnostics only; never a model feature (S20)."
+customer_history,gender_raw,str,N,none,"Gender as received, before mapping (16 spellings)."
+customer_history,region_raw,str,N,none,"Region as received, before mapping (24 spellings)."
+customer_history,state,str,N,none,State as recorded.
+customer_history,city_tier,str,N,none,City tier classification.
+customer_history,annual_income_band,str,N,structural,Declared annual income band; null where not provided.
+customer_history,preferred_language,str,N,none,Preferred language.
+customer_history,preferred_device,str,N,none,Preferred device class.
+customer_history,acquisition_channel,str,N,none,Channel that acquired the customer.
+customer_history,loyalty_tier,str,N,none,Loyalty tier as at the snapshot.
+customer_history,customer_segment,str,N,none,Segment as at the snapshot.
+customer_history,personalisation_consent,str,N,none,"Consent to personalisation (Yes, No, Unknown)."
+customer_history,app_user_flag,int64,N,none,1 if the customer has used the app.
+customer_history,experiment_group,str,N,none,Experiment arm as at the snapshot.
+customer_history,first_order_date,datetime64[us],N,structural,Date of the first order; null for never-purchasers.
+customer_history,lifetime_orders,int64,N,none,Lifetime order count as at the snapshot.
+customer_history,lifetime_gmv_inr,float64,Y,none,Lifetime gross merchandise value in INR as at the snapshot.
+customer_history,return_rate_12m,float64,N,none,Return rate over the last 12 months as at the snapshot.
+customer_history,avg_discount_pct,float64,N,none,Average discount percentage as at the snapshot.
+customer_history,days_since_last_purchase,float64,N,structural,Days since the last purchase; null for never-purchasers.
+customer_history,churn_180d_label,int64,N,none,"Churn label over 180 days as at the snapshot; a target-style field, not a feature."
+customer_history,fraud_risk_band,str,N,none,Fraud risk band; a targeting guardrail (S11).
+customer_history,record_updated_ts_utc,str,N,none,Snapshot write timestamp in UTC; this row is the earlier of the customer's two versions.
+customer_history,gender,str,N,none,"Canonical gender: Male, Female, Non-binary or Prefer not to say."
+customer_history,region,str,N,none,Canonical region: one of six.
+customer_history,age_clean,float64,N,structural,Age with values outside 18-80 set to null. Original `age` is preserved.
+touchpoint,touchpoint_id,str,N,none,Event identifier. Unique after deduplication.
+touchpoint,journey_id,str,N,none,Journey the event belongs to.
+touchpoint,session_id,str,N,none,Session the event belongs to.
+touchpoint,customer_id,str,N,structural,Customer identifier; null for anonymous traffic (S18).
+touchpoint,event_timestamp,string,N,none,Raw event timestamp text as received; the source mixes offsets (DQ-002).
+touchpoint,event_date_reported,datetime64[us],N,none,Source-reported event date. Audit only; never used for joins.
+touchpoint,channel,str,N,none,"Channel the event was observed on, including Organic and Direct."
+touchpoint,campaign_id,str,N,structural,Campaign identifier; null on Organic/Direct events without a campaign.
+touchpoint,event_type,str,N,none,"Funnel event type (impression, click, product_view, ...)."
+touchpoint,touch_position,str,N,none,Position of the event within the journey.
+touchpoint,device_type,str,N,none,Device class of the event.
+touchpoint,platform,str,N,none,Platform (Web or App).
+touchpoint,product_category,str,N,none,Product category involved in the event.
+touchpoint,region_observed,str,N,none,Region observed on the event; one of six canonical values.
+touchpoint,experiment_group,str,N,none,"Experiment arm for this event, including Unassigned for anonymous traffic."
+touchpoint,converted_within_7d,int64,N,none,Journey-level conversion flag; constant within a journey.
+touchpoint,order_id,str,N,structural,Order identifier; purchase events only.
+touchpoint,order_value_inr,float64,Y,structural,Order value in INR; purchase events only.
+touchpoint,discount_value_inr,float64,Y,structural,Discount applied in INR; purchase events only.
+touchpoint,contribution_margin_inr,float64,Y,structural,Contribution margin in INR; purchase events only. Negative values are real.
+touchpoint,payment_failure_flag,int64,N,none,1 if the payment attempt failed; recorded on checkout_start events (0.81% of events).
+touchpoint,returned_within_30d,float64,N,structural,1 if the order was returned within 30 days; purchase events only.
+touchpoint,fraud_review_flag,int64,N,none,1 if the event was flagged for fraud review.
+touchpoint,attribution_credit_linear,float64,N,none,"Linear attribution credit within the journey. Attribution, not incrementality (S6)."
+touchpoint,attribution_credit_last_touch,int64,N,none,"Last-touch attribution credit within the journey. Attribution, not incrementality (S6)."
+touchpoint,source_system,str,N,none,Source system that produced the event.
+touchpoint,ingestion_ts_utc,str,N,none,Warehouse ingestion timestamp in UTC; the dedupe tie-breaker.
+touchpoint,event_ts_utc,"datetime64[us, UTC]",N,none,Parsed event timestamp in UTC. Offset-less values are read as IST wall-clock (DQ-006).
+touchpoint,event_ts_ist,"datetime64[us, Asia/Kolkata]",N,none,"The same instant expressed in IST, for display only."
+touchpoint,event_date_utc,datetime64[us],N,none,UTC calendar date of the event.
+touchpoint,event_date_ist,datetime64[us],N,none,IST calendar date of the event; differs from the UTC date for 23.06% of events.
+touchpoint,business_date,datetime64[us],N,none,"Declared business date, defined as the event's UTC calendar date (DQ-014)."
+campaign_day,performance_date,datetime64[us],N,none,Campaign performance date.
+campaign_day,campaign_id,str,N,none,Campaign identifier; the prefix encodes the channel.
+campaign_day,channel,str,N,none,Paid channel the campaign belongs to.
+campaign_day,campaign_objective,str,N,none,Campaign objective as recorded by the platform.
+campaign_day,target_segment,str,N,none,Audience segment the campaign targets.
+campaign_day,target_region,str,N,none,Campaign target region; `All India` means national.
+campaign_day,bid_strategy,str,N,none,Bidding strategy.
+campaign_day,creative_type,str,N,none,Creative format.
+campaign_day,experiment_cell,str,N,none,"Experiment cell (Creative A, Creative B, Holdout, or not in test)."
+campaign_day,planned_budget_inr,float64,Y,none,Planned budget for the campaign-day in INR. Not a spending cap.
+campaign_day,actual_spend_inr,float64,Y,error,"Actual spend in INR; null where not measured, flagged and never zero-filled."
+campaign_day,impressions,int64,N,none,Impressions served for the campaign-day.
+campaign_day,clicks,int64,N,none,Clicks recorded for the campaign-day.
+campaign_day,landing_page_sessions,int64,N,none,Landing-page sessions attributed to the campaign-day.
+campaign_day,attributed_conversions_7d,int64,N,none,"Platform-attributed conversions within 7 days. Attribution, not incrementality (S6)."
+campaign_day,view_through_conversions,int64,N,none,"View-through conversions within the platform window. Attribution, not incrementality (S6)."
+campaign_day,attributed_revenue_7d_inr,float64,Y,error,"Platform-attributed revenue within 7 days, in INR. Attribution, not incrementality (S6)."
+campaign_day,incremental_conversions_estimate,float64,N,structural,Incrementality estimate; populated only for test cells.
+campaign_day,quality_score,float64,N,structural,Paid Search quality score; null outside Paid Search.
+campaign_day,avg_ad_position,float64,N,structural,Paid Search average ad position; null outside Paid Search.
+campaign_day,currency,str,N,none,Currency of the money columns (INR).
+campaign_day,ingestion_batch_id,str,N,none,Source ingestion batch identifier.
+campaign_day,record_loaded_ts_utc,str,N,none,Warehouse load timestamp in UTC; the dedupe tie-breaker.
+campaign_day,is_actual_spend_missing,bool,N,none,"1 where actual_spend_inr is null. Flag only, never filled."
+campaign_day,is_attributed_revenue_missing,bool,N,none,"1 where attributed_revenue_7d_inr is null. Flag only, never filled."
+channel_region_daily,performance_date,datetime64[us],N,none,Performance date of the channel-region cell.
+channel_region_daily,channel,str,N,none,"Channel, including the non-paid Organic and Direct."
+channel_region_daily,region_raw,str,N,none,"Region as received, before mapping."
+channel_region_daily,allocated_budget_inr,float64,Y,none,Budget allocated to the channel-region-day in INR.
+channel_region_daily,spend_inr,float64,Y,error,"Spend in INR; null where not measured, flagged and never zero-filled."
+channel_region_daily,reach,int64,N,none,Reach for the channel-region-day.
+channel_region_daily,impressions,int64,N,none,Impressions for the channel-region-day.
+channel_region_daily,clicks,int64,N,none,Clicks for the channel-region-day.
+channel_region_daily,sessions,int64,N,none,Sessions for the channel-region-day.
+channel_region_daily,new_customers,int64,N,none,New customers acquired in the cell.
+channel_region_daily,total_orders,int64,N,none,Orders recorded in the cell. Reconciles exactly with purchase events on a UTC basis (DQ-014).
+channel_region_daily,gross_revenue_inr,float64,Y,none,Gross revenue in INR recorded by the platform for the cell.
+channel_region_daily,cancelled_orders,int64,N,none,Cancelled orders in the cell.
+channel_region_daily,returned_orders,int64,N,none,Returned orders in the cell.
+channel_region_daily,customer_support_contacts,int64,N,none,Support contacts attributed to the cell.
+channel_region_daily,avg_page_load_seconds,float64,N,none,Average page load time in seconds.
+channel_region_daily,app_crash_rate,float64,N,none,App crash rate for the cell.
+channel_region_daily,competitor_intensity_index,float64,N,none,"Competitor intensity; mixes a 0-1 and a 0-100 scale in one column, so rescale before use."
+channel_region_daily,festival_period_flag,int64,N,none,1 if the date is in a festival period; constant within a date.
+channel_region_daily,weather_disruption_flag,int64,N,none,"Weather disruption for this cell; varies within a date, so join at cell grain."
+channel_region_daily,budget_scenario,str,N,none,Budget scenario active on the date; constant within a date.
+channel_region_daily,source_system,str,N,none,Source system for the cell.
+channel_region_daily,record_loaded_ts_utc,str,N,none,Warehouse load timestamp in UTC.
+channel_region_daily,region,str,N,none,Canonical region: one of six.
+channel_region_daily,is_spend_missing,bool,N,none,"1 where spend_inr is null. Flag only, never filled."
+journey,journey_id,str,N,none,Journey identifier. One row per journey.
+journey,customer_id,str,N,structural,Customer identifier; null for anonymous journeys (S18).
+journey,is_anonymous,int64,N,none,1 if the journey has no customer_id.
+journey,region,str,N,none,Region of the journey's first event.
+journey,device_type,str,N,none,Device class of the first event; constant within a journey.
+journey,platform,str,N,none,Platform of the first event; constant within a journey.
+journey,experiment_group,str,N,none,Experiment arm; constant within a journey.
+journey,first_event_ts_utc,"datetime64[us, UTC]",N,none,Timestamp of the first event in UTC.
+journey,last_event_ts_utc,"datetime64[us, UTC]",N,none,Timestamp of the last event in UTC.
+journey,first_event_date,datetime64[us],N,none,UTC business date of the first event.
+journey,last_event_date,datetime64[us],N,none,UTC business date of the last event.
+journey,n_events,int64,N,none,Number of events in the journey.
+journey,n_sessions,int64,N,none,Number of distinct sessions in the journey.
+journey,n_channels,int64,N,none,Number of distinct channels touched.
+journey,channels,str,N,none,Pipe-separated sorted set of channels touched in the journey.
+journey,first_touch_channel,str,N,none,Channel of the first event.
+journey,last_touch_channel,str,N,none,Channel of the last event.
+journey,converted_within_7d,int64,N,none,1 if the journey converted within 7 days; constant within a journey.
+journey,n_purchase_rows,int64,N,none,Number of purchase events in the journey.
+journey,n_orders,int64,N,none,Number of distinct orders in the journey. 0 or 1 after deduplication (DQ-017).
+journey,total_order_value_inr,float64,Y,none,Sum of order value over the journey's orders in INR. Zero means the journey has no order.
+journey,total_discount_value_inr,float64,Y,none,Sum of discount over the journey's orders in INR. Zero means no order.
+journey,total_contribution_margin_inr,float64,Y,none,Sum of contribution margin over the journey's orders in INR. Zero means no order; negative is real.
+journey,any_return,int64,N,none,1 if any order in the journey was returned.
+journey,any_payment_failure,int64,N,none,1 if any event in the journey had a payment failure (recorded on checkout_start).
+journey,festival_flag,int64,N,none,1 if any event in the journey falls on a festival date.
+order,order_id,str,N,none,Order identifier. One row per order.
+order,journey_id,str,N,none,Journey that produced the order.
+order,customer_id,str,N,structural,Customer identifier; null for anonymous orders.
+order,order_ts_utc,"datetime64[us, UTC]",N,none,Purchase event timestamp in UTC.
+order,business_date,datetime64[us],N,none,UTC business date of the purchase (DQ-014).
+order,channel,str,N,none,Channel of the purchase event.
+order,region,str,N,none,Region observed on the purchase event.
+order,device_type,str,N,none,Device class of the purchase event.
+order,platform,str,N,none,Platform of the purchase event.
+order,experiment_group,str,N,none,Experiment arm of the purchase event.
+order,order_value_inr,float64,Y,none,Order value in INR.
+order,discount_value_inr,float64,Y,none,Discount applied in INR.
+order,contribution_margin_inr,float64,Y,none,"Contribution margin in INR; negative where the discount exceeds the margin, which is real."
+order,returned_within_30d,float64,N,none,1 if the order was returned within 30 days.
+order,orders_in_journey,int64,N,none,Number of orders in the parent journey (always 1 after deduplication).
+order,is_anonymous,int64,N,none,1 if the order has no customer_id.
+order,is_multi_order_journey,int64,N,none,1 if the parent journey has more than one order (always 0 here).
+session,session_id,str,N,none,Session identifier. One row per session.
+session,journey_id,str,N,none,Journey the session belongs to.
+session,customer_id,str,N,structural,Customer identifier; null for anonymous sessions.
+session,is_anonymous,int64,N,none,1 if the session has no customer_id.
+session,business_date,datetime64[us],N,none,UTC business date of the session's first event.
+session,first_event_ts_utc,"datetime64[us, UTC]",N,none,Timestamp of the session's first event in UTC.
+session,last_event_ts_utc,"datetime64[us, UTC]",N,none,Timestamp of the session's last event in UTC.
+session,n_events,int64,N,none,Number of events in the session.
+session,n_channels,int64,N,none,Number of distinct channels in the session.
+session,channels,str,N,none,Pipe-separated sorted set of channels touched in the session.
+session,first_event_type,str,N,none,Event type of the session's first event.
+session,has_product_view,int64,N,none,1 if the session contains a product_view.
+session,has_add_to_cart,int64,N,none,1 if the session contains an add_to_cart.
+session,has_checkout_start,int64,N,none,1 if the session contains a checkout_start.
+session,has_purchase,int64,N,none,1 if the session contains a purchase.
+session,device_type,str,N,none,Device class of the session's first event.
+session,platform,str,N,none,Platform of the session's first event.
+session,region,str,N,none,Region observed on the session's first event.
+session,n_orders,int64,N,none,Number of orders placed in the session.
+session,total_order_value_inr,float64,Y,none,"Sum of order value in the session, in INR. Zero means no order."
+session,journey_converted,int64,N,none,Journey-level converted_within_7d carried onto each session.
+calendar,date,datetime64[us],N,none,Calendar date. One row per date in the data period.
+calendar,budget_scenario,str,N,none,Budget scenario active on the date; verified constant across channel-region cells.
+calendar,festival_period_flag,int64,N,none,1 if the date is in a festival period. Identical to the Festival Surge scenario (DQ-018).
+calendar,any_weather_disruption,int64,N,none,1 if any channel-region cell on the date had a weather disruption.
+calendar,n_weather_disrupted_cells,int64,N,none,Number of the 42 channel-region cells with weather_disruption_flag = 1.
+calendar,n_channel_region_cells,int64,N,none,Number of channel-region cells contributing to the date (42).
+calendar,scenario_interpretation,str,N,none,"Plain-language reading of budget_scenario: baseline, conservative or festival surge."
+calendar,year,int32,N,none,Calendar year.
+calendar,month,int32,N,none,Calendar month (1-12).
+calendar,quarter,int32,N,none,Calendar quarter (1-4).
+calendar,is_weekend,int64,N,none,1 if the date is a Saturday or Sunday.
