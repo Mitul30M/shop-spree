@@ -1,0 +1,5 @@
+feature_set,n_features,validation_auc
+all allowed features,28,0.924059902409275
+allowed without the 2 structural features,26,0.7588631603192998
+structural features only,2,0.8965336774375925
+n_events_so_far alone,1,0.8937219730941703

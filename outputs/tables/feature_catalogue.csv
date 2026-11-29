@@ -1,0 +1,66 @@
+feature,source_column,available_at_prediction_point,leakage_risk,decision,reason
+first_touch_channel,touchpoint.channel,Y,none,include,available at the point (earliest event)
+n_events_so_far,touchpoint.event_type,Y,none,include,available at the point (events <= point)
+n_sessions_so_far,touchpoint.session_id,Y,none,include,available at the point (events <= point)
+n_channels_so_far,touchpoint.channel,Y,none,include,available at the point (events <= point)
+n_campaigns_so_far,touchpoint.campaign_id,Y,none,include,available at the point (events <= point)
+time_since_first_event_minutes,touchpoint.event_ts_utc,Y,none,include,available at the point (events <= point)
+payment_failure_before,touchpoint.payment_failure_flag,Y,none,include,available at the point (events < point; usually 0 because failures occur at checkout after the view)
+product_category,touchpoint.product_category,Y,none,include,available at the point (prediction event)
+device_type,touchpoint.device_type,Y,none,include,available at the point (prediction event)
+platform,touchpoint.platform,Y,none,include,available at the point (prediction event)
+region_observed,touchpoint.region_observed,Y,none,include,available at the point (prediction event)
+hour_ist,touchpoint.event_ts_ist,Y,none,include,available at the point (prediction event)
+dow_ist,touchpoint.event_ts_ist,Y,none,include,available at the point (prediction event)
+is_weekend,touchpoint.event_ts_ist,Y,none,include,available at the point (prediction event)
+festival_flag,calendar.festival_period_flag,Y,none,include,available at the point (prediction date)
+campaign_objective,campaign_day.campaign_objective,Y,none,include,available at the point (campaign of a prior touch)
+creative_type,campaign_day.creative_type,Y,none,include,available at the point (campaign of a prior touch)
+bid_strategy,campaign_day.bid_strategy,Y,none,include,available at the point (campaign of a prior touch)
+city_tier,customer_dim.city_tier,Y,none,include,available at the point (static attribute)
+region,customer_dim.region,Y,none,include,available at the point (static attribute)
+annual_income_band,customer_dim.annual_income_band,Y,none,include,available at the point (static attribute)
+preferred_language,customer_dim.preferred_language,Y,none,include,available at the point (static attribute)
+preferred_device,customer_dim.preferred_device,Y,none,include,available at the point (static attribute)
+acquisition_channel,customer_dim.acquisition_channel,Y,none,include,available at the point (static attribute)
+app_user_flag,customer_dim.app_user_flag,Y,none,include,available at the point (static attribute)
+tenure_days,customer_dim.signup_date,Y,none,include,available at the point (signup date <= point)
+prior_orders_before_point,order.order_ts_utc,Y,none,include,available at the point (orders strictly before point)
+is_anonymous,touchpoint.customer_id,Y,none,include,available at the point (known at the point)
+converted_within_7d,touchpoint.converted_within_7d,N,high,exclude,is the label
+order_id,touchpoint.order_id,N,high,exclude,"purchase-only, observed after the point"
+order_value_inr,touchpoint.order_value_inr,N,high,exclude,purchase-only outcome
+discount_value_inr,touchpoint.discount_value_inr,N,high,exclude,purchase-only outcome
+contribution_margin_inr,touchpoint.contribution_margin_inr,N,high,exclude,purchase-only outcome
+returned_within_30d,touchpoint.returned_within_30d,N,high,exclude,observed up to 30 days later
+touch_position,touchpoint.touch_position,N,high,exclude,requires the journey to have ended
+attribution_credit_linear,touchpoint.attribution_credit_linear,N,high,exclude,requires the full journey
+attribution_credit_last_touch,touchpoint.attribution_credit_last_touch,N,high,exclude,requires the full journey
+n_events,journey.n_events,N,high,exclude,total journey length
+n_sessions,journey.n_sessions,N,high,exclude,total journey length
+n_channels,journey.n_channels,N,high,exclude,final channel set
+last_event_ts_utc,journey.last_event_ts_utc,N,high,exclude,future event time
+last_touch_channel,journey.last_touch_channel,N,high,exclude,future touch
+n_orders,journey.n_orders,N,high,exclude,outcome
+n_purchase_rows,journey.n_purchase_rows,N,high,exclude,outcome
+total_order_value_inr,journey.total_order_value_inr,N,high,exclude,outcome
+total_discount_value_inr,journey.total_discount_value_inr,N,high,exclude,outcome
+total_contribution_margin_inr,journey.total_contribution_margin_inr,N,high,exclude,outcome
+any_return,journey.any_return,N,high,exclude,outcome
+any_payment_failure,journey.any_payment_failure,N,high,exclude,includes failures after the point
+fraud_review_flag,touchpoint.fraud_review_flag,N,high,exclude,may be set after the point
+ingestion_ts_utc,touchpoint.ingestion_ts_utc,N,high,exclude,"warehouse artefact, not behaviour"
+event_date_reported,touchpoint.event_date_reported,N,high,exclude,"audit field, drifts by a day"
+lifetime_orders,customer_dim.lifetime_orders,N,high,exclude,snapshot refreshed mid-2026
+lifetime_gmv_inr,customer_dim.lifetime_gmv_inr,N,high,exclude,snapshot refreshed mid-2026
+days_since_last_purchase,customer_dim.days_since_last_purchase,N,high,exclude,snapshot refreshed mid-2026
+return_rate_12m,customer_dim.return_rate_12m,N,high,exclude,snapshot refreshed mid-2026
+avg_discount_pct,customer_dim.avg_discount_pct,N,high,exclude,snapshot refreshed mid-2026
+churn_180d_label,customer_dim.churn_180d_label,N,high,exclude,future outcome label
+loyalty_tier,customer_dim.loyalty_tier,N,high,exclude,"snapshot state, may post-date the journey"
+customer_segment,customer_dim.customer_segment,N,high,exclude,"snapshot state, may post-date the journey"
+gender,customer_dim.gender,Y,fairness,diagnostics_only,not a model feature (S20)
+age,customer_dim.age,Y,fairness,diagnostics_only,not a model feature (S20)
+age_clean,customer_dim.age_clean,Y,fairness,diagnostics_only,not a model feature (S20)
+experiment_group,customer_dim.experiment_group,Y,design,ablation_only,encodes the assignment mechanism
+personalisation_consent,customer_dim.personalisation_consent,Y,design,ablation_only,encodes the selection mechanism

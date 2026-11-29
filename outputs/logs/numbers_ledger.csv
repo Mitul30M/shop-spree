@@ -42,3 +42,12 @@ N-0040,1.81,pp,"Naive conversion lift, Personalised Offer (biased)",outputs/tabl
 N-0041,1.9892,pp,"Like-for-like conversion lift, Personalised Offer (Consent = Yes)",outputs/tables/phase5_estimate_ladder.csv,5,2026-11-29
 N-0042,1.1611,pp,"Like-for-like conversion lift, Personalised Content (Consent = Yes)",outputs/tables/phase5_estimate_ladder.csv,5,2026-11-29
 N-0043,0.18,pp,Selection effect: naive minus restricted estimate,outputs/tables/phase5_estimate_ladder.csv,5,2026-11-29
+N-0044,74313,journeys,Eligible journeys in the modelling table,outputs/tables/phase6_eligibility.csv,6,2026-11-29
+N-0045,24.63,%,Conversion rate of the modelling population,outputs/tables/phase6_eligibility.csv,6,2026-11-29
+N-0046,4.47,%,Conversion rate of excluded journeys (no product view or pre-point purchase),outputs/tables/phase6_eligibility.csv,6,2026-11-29
+N-0047,55955,journeys,Train rows (2024-07-01 to 2025-12-31),outputs/tables/phase6_split_summary.csv,6,2026-11-29
+N-0048,9083,journeys,Validation rows (2026-01-01 to 2026-03-31),outputs/tables/phase6_split_summary.csv,6,2026-11-29
+N-0049,9275,journeys,"Test rows (2026-04-01 to 2026-06-30), labels sealed until Phase 8",outputs/tables/phase6_split_summary.csv,6,2026-11-29
+N-0050,0.9241,AUC,"Validation AUC, all allowed features (inflated by a generator artefact)",outputs/tables/phase6_structural_decomposition.csv,6,2026-11-29
+N-0051,0.7589,AUC,Validation AUC without the two structural journey-position features,outputs/tables/phase6_structural_decomposition.csv,6,2026-11-29
+N-0052,1.0,AUC,Validation AUC if whole-journey leaky fields are added (demonstration only),outputs/tables/phase6_leakage_ablation.csv,6,2026-11-29

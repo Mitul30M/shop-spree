@@ -1,0 +1,5 @@
+population,journeys,converted,conversion_rate
+eligible,74313,18303,0.24629607201970047
+excluded (all reasons),45687,2040,0.044651651454461885
+excluded: no product_view,45683,2036,0.044568001225838934
+excluded: purchase at/before point,4,4,1.0

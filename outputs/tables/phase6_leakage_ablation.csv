@@ -1,0 +1,5 @@
+feature_set,features_added,validation_auc,auc_lift
+allowed features only,0,0.924059902409275,0.0
+allowed + leaky snapshot fields,8,0.929584765010774,0.005524862601498981
+allowed + whole-journey fields,7,1.0,0.07594009759072495
+allowed + both,15,1.0,0.07594009759072495
