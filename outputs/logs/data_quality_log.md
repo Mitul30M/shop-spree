@@ -239,3 +239,23 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Why: `n_events_so_far` — the number of events up to and including the first `product_view` — is 3 for **100% of non-converting journeys** and 1, 2 or 3 for 31.4%, 46.4% and 22.3% of converting journeys respectively. The generator built the two outcomes from different event sequences, so the journey's position at the prediction point encodes the label by construction. Alone it gives **0.8937 AUC**.
 - Impact: the feature is **legitimate under S7** — it counts only events at or before the prediction point — so it is retained rather than dropped on performance grounds. But the headline AUC must not be reported as predictive skill. The defensible figures are **0.7589 without the two structural features** (`n_events_so_far`, `time_since_first_event_minutes`) and 0.8965 from the structural pair alone. Both figures and this caveat travel into Phase 7 and the model card.
 - Evidence: `outputs/tables/phase6_structural_decomposition.csv`, `phase6_event_position_by_label.csv`, `visualizations/phase6_structural_leakage.png`
+
+### DQ-030 | Phase 6 | journey | DECISION
+- What: The **prediction point** is declared as the journey's **first `product_view`**, ordered by `event_ts_utc` with `touchpoint_id` as the tie-break. Every feature in the model table is computed at or before it.
+- Rows affected: 74,317 journeys have a `product_view` and therefore a prediction point (61.93% of 120,000). The `(prediction_ts, prediction_touchpoint_id)` pair is unique per journey, so ordering is deterministic.
+- Why / eligibility rules: a journey is **eligible** when it has a `product_view` **and** no purchase at or before that point. That gives **74,313 rows**: 4 journeys are dropped because their purchase shares the first `product_view` timestamp, so the outcome is already observed when the prediction would be made.
+- Impact:
+  - **Exclusion is not neutral and is reported.** Eligible journeys convert at **24.63%**; the 45,687 excluded convert at **4.47%** — a 5.5× gap. Every prediction is therefore conditional on "journeys that reach a product page".
+  - **No right-censoring exclusion.** Journeys in the final 7 days convert at **26.02%** against **24.78%** for journeys 180+ days from the end, so the label is not truncated at the end of the data. All eligible journeys are retained.
+  - Splits by prediction-point business date (UTC, DQ-014): train 55,955 / validation 9,083 / test 9,275, prevalence 24.78% / 24.55% / 23.78%. Disjoint windows are asserted in code.
+- Evidence: `data/cleaned/model_table.parquet`, `outputs/tables/phase6_eligibility.csv`, `phase6_censoring.csv`, `phase6_split_summary.csv`
+
+### DQ-031 | Phase 6 | journey | DISCREPANCY
+- What: **55.37% of test customers already appear in train or validation**, so the test period is only partly out-of-sample at the customer level.
+- Rows affected: 4,639 of 8,379 identified test customers; 4,936 of 8,900 identified test journeys (55.5%). Validation is similar (51.96% of its customers seen in train).
+- Why: customers repeat across the 24-month window, and the split is temporal rather than customer-based. A temporal split keeps the model honest about *time* but not about *identity*.
+- Impact:
+  - Confidence intervals are computed with a **customer-clustered bootstrap** (`grouped_bootstrap_auc`), not by resampling journeys, because journeys from one customer are dependent. Validation AUC 0.9241 with a clustered 95% CI of 0.9165–0.9325.
+  - Phase 8 must report **new vs returning customers separately**. A blended AUC hides the difference between a model that generalises and a model that recognises.
+  - The test score must not be described as out-of-sample performance without that split. The honest phrasing is "performance on a held-out period in which 55% of customers were already known".
+- Evidence: `outputs/tables/phase6_repeat_customers.csv`, `phase6_auc_ci.csv`

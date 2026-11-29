@@ -1,0 +1,4 @@
+split,identified_journeys,unique_customers,customers_seen_in_earlier_splits,pct_customers_seen_earlier,journeys_from_earlier_customers
+train,53619,38295,0,0.0,0
+validation,8713,8256,4290,51.96220930232558,4523
+test,8900,8379,4639,55.36460198114334,4936

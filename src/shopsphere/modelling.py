@@ -666,3 +666,180 @@ def event_position_by_label(frame: pd.DataFrame) -> pd.DataFrame:
     table.columns = [f"label_{int(c)}" for c in table.columns]
     table = table.reset_index()
     return table
+
+
+# ---------------------------------------------------------------------------
+# P6.10 — the formal preprocessing pipeline
+# ---------------------------------------------------------------------------
+def build_preprocessor(
+    features: Sequence[str] = MODEL_FEATURES, *, min_frequency: int = 50
+) -> ColumnTransformer:
+    """Imputation, rare-category grouping, one-hot encoding and scaling.
+
+    Deliberately a plain ``ColumnTransformer`` with no fitted state of its own: it is always
+    fitted inside a :class:`sklearn.pipeline.Pipeline`, so it can only ever see the rows it
+    is fitted on. :func:`fit_on_train` is the only supported entry point.
+
+    Rare categories are grouped (``min_frequency``) rather than dropped, so an unseen level
+    at scoring time maps to the infrequent bucket instead of producing an all-zero row.
+    """
+    categorical = [f for f in features if f in CATEGORICAL_FEATURES]
+    numeric = [f for f in features if f not in CATEGORICAL_FEATURES]
+
+    numeric_pipeline = Pipeline(
+        [("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler())]
+    )
+    categorical_pipeline = Pipeline(
+        [
+            ("impute", SimpleImputer(strategy="constant", fill_value="Missing")),
+            (
+                "onehot",
+                OneHotEncoder(
+                    handle_unknown="infrequent_if_exist",
+                    min_frequency=min_frequency,
+                    sparse_output=False,
+                ),
+            ),
+        ]
+    )
+
+    return ColumnTransformer(
+        [("num", numeric_pipeline, numeric), ("cat", categorical_pipeline, categorical)]
+    )
+
+
+def build_model_pipeline(
+    classifier: Any | None = None,
+    *,
+    features: Sequence[str] = MODEL_FEATURES,
+    min_frequency: int = 50,
+) -> Pipeline:
+    """Preprocessing plus a classifier as one estimator."""
+    if classifier is None:
+        classifier = LogisticRegression(max_iter=2000, random_state=SEED)
+    return Pipeline(
+        [
+            ("preprocess", build_preprocessor(features, min_frequency=min_frequency)),
+            ("model", classifier),
+        ]
+    )
+
+
+def fit_on_train(
+    frame: pd.DataFrame,
+    *,
+    features: Sequence[str] = MODEL_FEATURES,
+    label: str = "converted_within_7d",
+    classifier: Any | None = None,
+    min_frequency: int = 50,
+) -> Pipeline:
+    """Fit the pipeline on the train split **and nothing else**.
+
+    The function takes the whole frame so the caller does not have to remember to filter,
+    but it slices to ``split == "train"`` internally. That makes "fit on train only" a
+    property of the code path rather than a convention.
+    """
+    train = frame.loc[frame["split"] == "train"]
+    if len(train) == 0:
+        raise ValueError("no train rows found; check the split column")
+
+    pipeline = build_model_pipeline(classifier, features=features, min_frequency=min_frequency)
+    pipeline.fit(train[list(features)], train[label].astype(int))
+    return pipeline
+
+
+# ---------------------------------------------------------------------------
+# P6.09 — repeat-customer dependence
+# ---------------------------------------------------------------------------
+def repeat_customer_overlap(frame: pd.DataFrame) -> pd.DataFrame:
+    """How much of each split's customer base has already been seen in an earlier split.
+
+    Uses identifiers only — no labels — so it is safe to compute before Phase 8.
+    """
+    customers = frame[["journey_id", "customer_id", "split"]].dropna(subset=["customer_id"])
+
+    seen: set[str] = set()
+    rows: list[dict[str, Any]] = []
+    for split in ("train", "validation", "test"):
+        subset = customers.loc[customers["split"] == split]
+        present = set(subset["customer_id"])
+        previously = present & seen
+        rows.append(
+            {
+                "split": split,
+                "identified_journeys": len(subset),
+                "unique_customers": len(present),
+                "customers_seen_in_earlier_splits": len(previously),
+                "pct_customers_seen_earlier": (
+                    100 * len(previously) / len(present) if present else np.nan
+                ),
+                "journeys_from_earlier_customers": int(subset["customer_id"].isin(previously).sum()),
+            }
+        )
+        seen |= present
+
+    return pd.DataFrame(rows)
+
+
+def grouped_bootstrap_auc(
+    y_true: np.ndarray,
+    scores: np.ndarray,
+    groups: np.ndarray,
+    *,
+    n_boot: int = 1000,
+    seed: int = SEED,
+) -> dict[str, float]:
+    """AUC with a **customer-clustered** bootstrap confidence interval.
+
+    Journeys from the same customer are not independent, and 55% of test customers also
+    appear in train. Resampling journeys would understate the interval; resampling customers
+    keeps the dependence intact.
+    """
+    y_true = np.asarray(y_true)
+    scores = np.asarray(scores)
+    groups = np.asarray(groups)
+
+    point = float(roc_auc_score(y_true, scores))
+    frame = pd.DataFrame({"y": y_true, "score": scores, "group": groups})
+    unique_groups = frame["group"].dropna().unique()
+
+    rng = np.random.default_rng(seed)
+    draws = []
+    for _ in range(n_boot):
+        sample = rng.choice(unique_groups, size=len(unique_groups), replace=True)
+        picked = pd.concat([frame.loc[frame["group"] == g] for g in sample])
+        if picked["y"].nunique() < 2:
+            continue
+        draws.append(roc_auc_score(picked["y"], picked["score"]))
+
+    draws = np.asarray(draws)
+    return {
+        "auc": point,
+        "ci_low": float(np.percentile(draws, 2.5)) if len(draws) else np.nan,
+        "ci_high": float(np.percentile(draws, 97.5)) if len(draws) else np.nan,
+        "bootstrap_draws": int(len(draws)),
+    }
+
+
+def sensitive_feature_ablation(
+    frame: pd.DataFrame, customer_dim: pd.DataFrame
+) -> pd.DataFrame:
+    """Validation AUC when each excluded sensitive/design field is added back.
+
+    None of these may enter the model: ``gender`` and ``age`` are excluded on fairness
+    grounds (S20), and ``experiment_group`` / ``personalisation_consent`` encode the
+    assignment mechanism. The ablation shows what excluding them costs.
+    """
+    lookup = customer_dim.set_index("customer_id")
+    augmented = frame.copy()
+    for column in ("gender", "age", "experiment_group", "personalisation_consent"):
+        augmented[column] = augmented["customer_id"].map(lookup[column])
+
+    base = list(MODEL_FEATURES)
+    sets: dict[str, Sequence[str]] = {"allowed only": base}
+    for column in ("gender", "age", "experiment_group", "personalisation_consent"):
+        sets[f"+ {column}"] = [*base, column]
+
+    out = auc_by_feature_set(augmented, sets)
+    out["auc_lift"] = out["validation_auc"] - out.loc[out["feature_set"] == "allowed only", "validation_auc"].iloc[0]
+    return out
