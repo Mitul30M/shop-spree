@@ -44,7 +44,12 @@ ipython_config.py
 # ---------------------------------------------------------------------------
 # Data & generated artefacts
 # ---------------------------------------------------------------------------
-# Raw source data is tracked; derived data is not.
+# Raw data is immutable and is NOT committed (AGENTS.md §8).
+# It is identified by the SHA-256 manifest written at P0.03.
+data/raw/*
+!data/raw/.gitkeep
+
+# Derived data is not committed either.
 data/cleaned/*
 !data/cleaned/.gitkeep
 data/interim/*
@@ -52,11 +57,10 @@ data/interim/*
 data/processed/*
 !data/processed/.gitkeep
 
-# Model binaries and experiment outputs
-models/
-outputs/
+# Model binaries are large; manifests, tables, logs and predictions are tracked.
+outputs/models/*
+!outputs/models/.gitkeep
 artifacts/
-reports/generated/
 *.joblib
 *.pkl
 *.pickle
