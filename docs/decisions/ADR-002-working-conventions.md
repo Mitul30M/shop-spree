@@ -16,6 +16,8 @@ record, and a rule for what happens when an earlier phase has to be corrected.
 
 - `docs/checklist/phase-N.MD` (N = 0…12) is a **verbatim** copy of the matching `PHASE N`
   section of `docs/plan/plan.MD`, produced by `scripts/build_phase_checklists.py`.
+- Checkbox state is normalised to unchecked in the copies, so ticking `PLAN.md` never
+  creates drift between the two.
 - The phase files are **read-only references**. The wording is never edited, paraphrased or
   reordered.
 - **Items are ticked in `docs/plan/plan.MD` only** (the canonical checklist, per

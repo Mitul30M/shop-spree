@@ -2,8 +2,9 @@
 """Generate verbatim per-phase checklists from the canonical plan.
 
 Reads ``docs/plan/plan.MD`` and writes ``docs/checklist/phase-N.MD`` for every
-``## PHASE N:`` section. The section body is copied byte-for-byte; only an HTML
-comment with provenance is prepended.
+``## PHASE N:`` section. The section wording is copied verbatim; checkbox state is
+normalised to unchecked so progress lives only in ``PLAN.md``. Only an HTML comment
+with provenance is prepended.
 
 Usage::
 
@@ -59,8 +60,13 @@ def split_phases(text: str) -> dict[int, str]:
     return bodies
 
 
+def normalise_ticks(text: str) -> str:
+    """Render every checklist box as unchecked, so ticks live only in PLAN.md."""
+    return re.sub(r"^- \[[xX]\]", "- [ ]", text, flags=re.MULTILINE)
+
+
 def render(num: int, body: str) -> str:
-    return HEADER.format(n=num) + body
+    return HEADER.format(n=num) + normalise_ticks(body)
 
 
 def main() -> int:
@@ -84,7 +90,7 @@ def main() -> int:
         expected = render(num, body)
         if args.check:
             actual = target.read_text(encoding="utf-8") if target.exists() else ""
-            if actual != expected:
+            if normalise_ticks(actual) != normalise_ticks(expected):
                 drift.append(target)
         else:
             target.write_text(expected, encoding="utf-8")
