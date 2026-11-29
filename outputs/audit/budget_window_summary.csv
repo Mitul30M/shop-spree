@@ -1,0 +1,25 @@
+field,value
+window_start,2026-04-02
+window_end,2026-06-30
+window_days_requested,90
+dates_in_window,90
+max_date_channel_region,2026-06-30
+max_date_campaign,2026-06-30
+tables_end_together,Y
+scenarios_in_window,Baseline (90)
+paid_spend_observed_inr,6438173.3
+paid_spend_null_proxy_inr,6455215.04
+paid_allocated_budget_inr,6899964.45
+paid_spend_gap_inr,17041.74
+paid_spend_gap_pct,0.2647
+paid_null_spend_rows_in_window,12
+paid_null_spend_share_pct,0.4444
+non_paid_spend_in_window_inr,1404369.34
+non_paid_share_of_window_spend_pct,17.9071
+total_paid_spend_all_period_inr,55368958.06
+total_non_paid_spend_all_period_inr,11369348.12
+non_paid_share_all_period_pct,17.0357
+floor_pct,0.08
+n_channels_below_floor,2
+channels_below_floor,"Display, Email"
+campaign_table_channels,"Affiliate, Display, Email, Paid Search, Paid Social"

@@ -65,3 +65,10 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Why: `config/settings.yaml` declares IST as the default business timezone, but S15 requires choosing the basis that reconciles best, and that test is PLAN.md P2.06.
 - Impact: Carried as an open decision. The choice affects daily totals near midnight, the definition of the last-90-observed-days window (P1.10/P9) and the train/validation/test boundaries (S8). Nothing is filtered on a date basis until P2.06 decides.
 - Evidence: `outputs/audit/business_date_basis.csv`, `outputs/audit/date_ranges.csv`
+
+### DQ-009 | Phase 1 | channel_region_daily + campaign_daily | DECISION
+- What: The budget baseline window is **2026-04-02 to 2026-06-30 inclusive** (90 dates), ending on the maximum `performance_date` observed in both platform tables. Paid spend in the window is **INR 6,438,173.30** across the five paid channels.
+- Rows affected: 3,780 channel-region rows in the window (90 dates x 42 rows), of which 2,700 are paid.
+- Why: S10 fixes the next quarter's paid budget at the last 90 observed days. Both tables end on 2026-06-30 and all 90 dates fall in the **Baseline** `budget_scenario`, so the window is unambiguous and free of scenario mixing. The end date is taken from the data, not the calendar.
+- Impact: This total is the fixed budget to be allocated in Phase 9; it is not rescaled to match any platform dashboard (S19). 12 paid rows in the window have null `spend_inr` (0.44%); they are **not** zero-filled. Filling only those rows from `allocated_budget_inr` raises the baseline to INR 6,455,215.04 (+0.26%), recorded as a sensitivity. Two channels are below the 8% floor on baseline share — **Display 7.67%** and **Email 4.52%** — so the floor, not the ±30% band, sets their lower bound.
+- Evidence: `outputs/audit/budget_window.csv`, `outputs/audit/budget_window_summary.csv`, `outputs/audit/spend_by_channel.csv`

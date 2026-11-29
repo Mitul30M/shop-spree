@@ -36,3 +36,7 @@ Special markers:
 2026-11-29 15:16 | P1.06 | done | evidence: outputs/audit/referential_integrity.csv | no orphans, no journey spans two customers, no session spans journeys; 10,661 Organic/Direct rows carry a paid campaign_id (DQ-004)
 2026-11-29 15:16 | P1.07 | done | evidence: outputs/audit/outcome_structure.csv | converted_within_7d constant per journey; 0 purchase before first product_view (4 ties); 45,683 journeys have no product_view (DQ-005)
 2026-11-29 15:16 | P1.08 | done | evidence: outputs/audit/implausible_values.csv | age 161 outside 18-80; 2,395 negative-margin orders; competitor_intensity_index mixed scale; 2,172 campaign-day overruns >1.05x
+2026-11-29 15:48 | P1.09 | done | evidence: outputs/audit/spend_by_channel.csv | campaign table holds only the 5 paid channels; Organic+Direct carry INR 11,369,348 (17.04% of all spend), excluded from paid share
+2026-11-29 15:48 | P1.10 | done | evidence: outputs/audit/budget_window.csv, budget_window_summary.csv | window 2026-04-02..2026-06-30 (90 dates), both tables end 2026-06-30, all Baseline; paid baseline INR 6,438,173.30 (DQ-009)
+2026-11-29 15:48 | P1.11 | done | evidence: outputs/audit/data_audit_report.md | 11-section report generated from the audit tables (210 lines); no hand-written numbers
+2026-11-29 15:48 | P1.12 | done | evidence: tests/test_gate_p1.py | 41 tests pass; includes parse-rule unit tests and the per-channel-vs-total reconciliation guard
