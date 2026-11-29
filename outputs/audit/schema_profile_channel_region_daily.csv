@@ -1,0 +1,24 @@
+table,column,dtype,rows,non_null,null_count,null_pct,distinct_count,min,max,sample_values
+channel_region_daily,performance_date,datetime64[us],30660,30660,0,0.0,730,2024-07-01T00:00:00,2026-06-30T00:00:00,Timestamp('2024-07-01 00:00:00') | Timestamp('2024-07-02 00:00:00') | Timestamp('2024-07-03 00:00:00')
+channel_region_daily,channel,str,30660,30660,0,0.0,7,,,'Paid Search' | 'Paid Social' | 'Display'
+channel_region_daily,region,str,30660,30660,0,0.0,18,,,'North' | 'West' | 'South'
+channel_region_daily,allocated_budget_inr,float64,30660,30660,0,0.0,29558,20.08,23978.3,np.float64(3600.87) | np.float64(3198.88) | np.float64(3552.75)
+channel_region_daily,spend_inr,float64,30660,30568,92,0.3001,29482,17.78,20979.5,np.float64(3328.6) | np.float64(2952.35) | np.float64(3467.69)
+channel_region_daily,reach,int64,30660,30660,0,0.0,7541,8,26593,np.int64(1423) | np.int64(1108) | np.int64(1446)
+channel_region_daily,impressions,int64,30660,30660,0,0.0,9473,12,35205,np.int64(2250) | np.int64(2009) | np.int64(2375)
+channel_region_daily,clicks,int64,30660,30660,0,0.0,478,1,728,np.int64(128) | np.int64(113) | np.int64(136)
+channel_region_daily,sessions,int64,30660,30660,0,0.0,402,4,617,np.int64(104) | np.int64(106) | np.int64(113)
+channel_region_daily,new_customers,int64,30660,30660,0,0.0,46,0,54,np.int64(7) | np.int64(5) | np.int64(3)
+channel_region_daily,total_orders,int64,30660,30660,0,0.0,9,0,8,np.int64(0) | np.int64(1) | np.int64(2)
+channel_region_daily,gross_revenue_inr,float64,30660,30660,0,0.0,13443,0.0,111248.12,np.float64(0.0) | np.float64(546.22) | np.float64(3307.01)
+channel_region_daily,cancelled_orders,int64,30660,30660,0,0.0,4,0,3,np.int64(0) | np.int64(1) | np.int64(2)
+channel_region_daily,returned_orders,int64,30660,30660,0,0.0,4,0,3,np.int64(0) | np.int64(1) | np.int64(2)
+channel_region_daily,customer_support_contacts,int64,30660,30660,0,0.0,8,0,7,np.int64(1) | np.int64(0) | np.int64(2)
+channel_region_daily,avg_page_load_seconds,float64,30660,30660,0,0.0,2992,0.7,4.954,np.float64(2.088) | np.float64(2.892) | np.float64(1.537)
+channel_region_daily,app_crash_rate,float64,30660,30660,0,0.0,6575,0.0,0.16,np.float64(0.03259) | np.float64(0.03841) | np.float64(0.01199)
+channel_region_daily,competitor_intensity_index,float64,30660,30660,0,0.0,6529,1.08,100.0,np.float64(44.05) | np.float64(30.47) | np.float64(45.29)
+channel_region_daily,festival_period_flag,int64,30660,30660,0,0.0,2,0,1,np.int64(0) | np.int64(1)
+channel_region_daily,weather_disruption_flag,int64,30660,30660,0,0.0,2,0,1,np.int64(0) | np.int64(1)
+channel_region_daily,budget_scenario,str,30660,30660,0,0.0,3,,,'Baseline' | 'Festival Surge' | 'Constrained'
+channel_region_daily,source_system,str,30660,30660,0,0.0,2,,,'Marketing Finance Mart' | 'Web Analytics Cost Model'
+channel_region_daily,record_loaded_ts_utc,str,30660,30660,0,0.0,5818,,,'2024-07-02T10:00:00Z' | '2024-07-02T06:00:00Z' | '2024-07-02T08:00:00Z'

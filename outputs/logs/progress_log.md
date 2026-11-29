@@ -27,3 +27,7 @@ Special markers:
 2026-11-29 13:20 | P0.08 | done | evidence: data/interim/raw_*.parquet | shapes 75150x25, 372960x27, 17205x23, 30660x23 match settings
 2026-11-29 13:20 | P0.09 | done | evidence: outputs/logs/*, README.md | DQ log, progress log, ledger and run-order stub initialised
 2026-11-29 13:20 | P0.10 | done | evidence: tests/test_gate_p0.py | 15 tests pass; Gate 0 satisfied
+2026-11-29 13:43 | P1.01 | done | evidence: outputs/audit/schema_profile_<table>.csv, notebooks/phase-1-data-audit.ipynb | 4 profiles, 98 columns; 17 columns have nulls; structural vs real gaps separated
+2026-11-29 13:43 | P1.02 | done | evidence: outputs/audit/key_uniqueness.csv | 150 dup customers, 700 dup touchpoint ids, 80 dup campaign-days; channel-region unique before AND after region normalisation (0 collisions)
+2026-11-29 13:43 | P1.03 | done | evidence: outputs/audit/dictionary_claims_check.csv | 32 claims checked, 32 match, 0 mismatch
+2026-11-29 13:43 | P1.04 | done | evidence: outputs/audit/categorical_inventory.csv, outputs/audit/campaign_prefix_check.csv | 16 gender spellings, 24 customer region variants, 18 channel-region variants; 5/5 campaign prefixes agree with channel (DQ-003)

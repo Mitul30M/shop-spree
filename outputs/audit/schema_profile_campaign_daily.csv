@@ -1,0 +1,24 @@
+table,column,dtype,rows,non_null,null_count,null_pct,distinct_count,min,max,sample_values
+campaign_daily,performance_date,datetime64[us],17205,17205,0,0.0,730,2024-07-01T00:00:00,2026-06-30T00:00:00,Timestamp('2024-07-01 00:00:00') | Timestamp('2024-07-02 00:00:00') | Timestamp('2024-07-03 00:00:00')
+campaign_daily,campaign_id,str,17205,17205,0,0.0,60,,,'CMP_PS_001' | 'CMP_PS_002' | 'CMP_PS_003'
+campaign_daily,channel,str,17205,17205,0,0.0,5,,,'Paid Search' | 'Paid Social' | 'Display'
+campaign_daily,campaign_objective,str,17205,17205,0,0.0,5,,,'App Install' | 'Conversion' | 'Category Growth'
+campaign_daily,target_segment,str,17205,17205,0,0.0,7,,,'Premium Digital' | 'Occasional Shoppers' | 'Lapsed Customers'
+campaign_daily,target_region,str,17205,17205,0,0.0,7,,,'East' | 'North-East' | 'All India'
+campaign_daily,bid_strategy,str,17205,17205,0,0.0,5,,,'Target ROAS' | 'Target CPA' | 'CPC'
+campaign_daily,creative_type,str,17205,17205,0,0.0,6,,,'Native' | 'Static' | 'Carousel'
+campaign_daily,experiment_cell,str,17205,17205,0,0.0,4,,,'Control Creative' | 'Creative B' | 'Holdout'
+campaign_daily,planned_budget_inr,float64,17205,17205,0,0.0,16860,158.82,32407.99,np.float64(9121.86) | np.float64(13777.74) | np.float64(16644.23)
+campaign_daily,actual_spend_inr,float64,17205,17138,67,0.3894,16813,153.83,28722.89,np.float64(8304.82) | np.float64(11856.54) | np.float64(15944.28)
+campaign_daily,impressions,int64,17205,17205,0,0.0,9033,319,38605,np.int64(3878) | np.int64(5436) | np.int64(6616)
+campaign_daily,clicks,int64,17205,17205,0,0.0,535,30,893,np.int64(288) | np.int64(424) | np.int64(544)
+campaign_daily,landing_page_sessions,int64,17205,17205,0,0.0,447,25,766,np.int64(197) | np.int64(300) | np.int64(422)
+campaign_daily,attributed_conversions_7d,int64,17205,17205,0,0.0,16,0,16,np.int64(5) | np.int64(4) | np.int64(8)
+campaign_daily,view_through_conversions,int64,17205,17205,0,0.0,11,0,10,np.int64(0) | np.int64(1) | np.int64(2)
+campaign_daily,attributed_revenue_7d_inr,float64,17205,17112,93,0.5405,12398,0.0,140530.18,np.float64(19084.77) | np.float64(13074.48) | np.float64(30388.78)
+campaign_daily,incremental_conversions_estimate,float64,17205,14121,3084,17.925,386,-1.18,4.93,np.float64(0.13) | np.float64(0.17) | np.float64(0.04)
+campaign_daily,quality_score,float64,17205,3515,13690,79.5699,54,4.5,9.8,np.float64(9.2) | np.float64(7.7) | np.float64(9.5)
+campaign_daily,avg_ad_position,float64,17205,3515,13690,79.5699,371,1.1,4.8,np.float64(4.64) | np.float64(1.34) | np.float64(4.28)
+campaign_daily,currency,str,17205,17205,0,0.0,1,,,'INR'
+campaign_daily,ingestion_batch_id,str,17205,17205,0,0.0,120,,,'BATCH_202407_PS' | 'BATCH_202408_PS' | 'BATCH_202409_PS'
+campaign_daily,record_loaded_ts_utc,str,17205,17205,0,0.0,5587,,,'2024-07-02T07:00:00Z' | '2024-07-03T06:00:00Z' | '2024-07-04T03:00:00Z'

@@ -1,0 +1,28 @@
+table,column,dtype,rows,non_null,null_count,null_pct,distinct_count,min,max,sample_values
+touchpoint,touchpoint_id,str,372960,372960,0,0.0,372260,,,'TP000000001' | 'TP000000002' | 'TP000000003'
+touchpoint,journey_id,str,372960,372960,0,0.0,120000,,,'JRN00000001' | 'JRN00000002' | 'JRN00000003'
+touchpoint,session_id,str,372960,372960,0,0.0,140552,,,'SES00000001_01' | 'SES00000002_01' | 'SES00000003_01'
+touchpoint,customer_id,str,372960,357305,15655,4.1975,58737,,,'CUST0020742' | 'CUST0003564' | 'CUST0058138'
+touchpoint,event_timestamp,string,372960,372960,0,0.0,371284,,,'2024-07-31T14:56:02Z' | '2024-10-23T09:05:10Z' | '2024-10-23T09:47:10Z'
+touchpoint,event_date_reported,datetime64[us],372960,372960,0,0.0,732,2024-06-30T00:00:00,2026-07-01T00:00:00,Timestamp('2024-07-31 00:00:00') | Timestamp('2024-10-23 00:00:00') | Timestamp('2025-04-26 00:00:00')
+touchpoint,channel,str,372960,372960,0,0.0,7,,,'Paid Social' | 'Organic' | 'Email'
+touchpoint,campaign_id,str,372960,258704,114256,30.6349,60,,,'CMP_SO_001' | 'CMP_EM_001' | 'CMP_SO_006'
+touchpoint,event_type,str,372960,372960,0,0.0,8,,,'impression' | 'landing_view' | 'site_search'
+touchpoint,touch_position,str,372960,372960,0,0.0,4,,,'Single' | 'First' | 'Middle'
+touchpoint,device_type,str,372960,372960,0,0.0,4,,,'Mobile Web' | 'Android App' | 'iOS App'
+touchpoint,platform,str,372960,372960,0,0.0,2,,,'Web' | 'App'
+touchpoint,product_category,str,372960,372960,0,0.0,8,,,'Smartphones' | 'Fashion' | 'Grocery'
+touchpoint,region_observed,str,372960,372960,0,0.0,6,,,'East' | 'West' | 'North'
+touchpoint,experiment_group,str,372960,372960,0,0.0,4,,,'Unassigned' | 'Personalised Offer' | 'Control'
+touchpoint,converted_within_7d,int64,372960,372960,0,0.0,2,0,1,np.int64(0) | np.int64(1)
+touchpoint,order_id,str,372960,20380,352580,94.5356,20343,,,'ORD00000001' | 'ORD00000002' | 'ORD00000003'
+touchpoint,order_value_inr,float64,372960,20380,352580,94.5356,19983,131.33,110088.11,np.float64(550.94) | np.float64(8404.65) | np.float64(6860.14)
+touchpoint,discount_value_inr,float64,372960,20380,352580,94.5356,18752,0.0,28768.45,np.float64(172.09) | np.float64(2800.37) | np.float64(1542.8)
+touchpoint,contribution_margin_inr,float64,372960,20380,352580,94.5356,18942,-158.38,9841.47,np.float64(-20.65) | np.float64(976.39) | np.float64(838.85)
+touchpoint,payment_failure_flag,int64,372960,372960,0,0.0,2,0,1,np.int64(0) | np.int64(1)
+touchpoint,returned_within_30d,float64,372960,20380,352580,94.5356,2,0.0,1.0,np.float64(0.0) | np.float64(1.0)
+touchpoint,fraud_review_flag,int64,372960,372960,0,0.0,2,0,1,np.int64(0) | np.int64(1)
+touchpoint,attribution_credit_linear,float64,372960,372960,0,0.0,6,0.166667,1.0,np.float64(1.0) | np.float64(0.25) | np.float64(0.5)
+touchpoint,attribution_credit_last_touch,int64,372960,372960,0,0.0,2,0,1,np.int64(1) | np.int64(0)
+touchpoint,source_system,str,372960,372960,0,0.0,6,,,'Social Ads Export' | 'Web Analytics' | 'CRM Campaign Log'
+touchpoint,ingestion_ts_utc,str,372960,372960,0,0.0,371569,,,'2024-08-01T09:44:02Z' | '2024-10-23T23:14:10Z' | '2024-10-23T13:38:10Z'

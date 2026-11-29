@@ -1,0 +1,6 @@
+channel,prefix,prefix_channel,rows,match,note
+Affiliate,AF,Affiliate,3199,True,prefix agrees with channel
+Display,DI,Display,3489,True,prefix agrees with channel
+Email,EM,Email,3417,True,prefix agrees with channel
+Paid Search,PS,Paid Search,3515,True,prefix agrees with channel
+Paid Social,SO,Paid Social,3585,True,prefix agrees with channel

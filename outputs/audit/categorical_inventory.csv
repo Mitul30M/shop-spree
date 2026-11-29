@@ -1,0 +1,224 @@
+table,column,value,value_repr,count,pct_of_rows,pct_of_non_null
+customer,gender,Female,'Female',36001,47.9055,47.9055
+customer,gender,Male,'Male',35780,47.6114,47.6114
+customer,gender,Prefer not to say,'Prefer not to say',1879,2.5003,2.5003
+customer,gender,Non-binary,'Non-binary',1122,1.493,1.493
+customer,gender,female,'female',75,0.0998,0.0998
+customer,gender,male,'male',57,0.0758,0.0758
+customer,gender, Male,' Male',56,0.0745,0.0745
+customer,gender, Female,' Female',55,0.0732,0.0732
+customer,gender,FEMALE,'FEMALE',54,0.0719,0.0719
+customer,gender,MALE,'MALE',52,0.0692,0.0692
+customer,gender,PREFER NOT TO SAY,'PREFER NOT TO SAY',7,0.0093,0.0093
+customer,gender,NON-BINARY,'NON-BINARY',5,0.0067,0.0067
+customer,gender, Prefer not to say,' Prefer not to say',3,0.004,0.004
+customer,gender, Non-binary,' Non-binary',2,0.0027,0.0027
+customer,gender,non-binary,'non-binary',1,0.0013,0.0013
+customer,gender,prefer not to say,'prefer not to say',1,0.0013,0.0013
+customer,region,West,'West',17948,23.8829,23.8829
+customer,region,South,'South',16476,21.9242,21.9242
+customer,region,North,'North',15640,20.8117,20.8117
+customer,region,East,'East',12096,16.0958,16.0958
+customer,region,Central,'Central',8110,10.7917,10.7917
+customer,region,North-East,'North-East',4537,6.0373,6.0373
+customer,region,west,'west',31,0.0413,0.0413
+customer,region,NORTH,'NORTH',31,0.0413,0.0413
+customer,region,north,'north',30,0.0399,0.0399
+customer,region,WEST,'WEST',28,0.0373,0.0373
+customer,region,south,'south',26,0.0346,0.0346
+customer,region,SOUTH,'SOUTH',25,0.0333,0.0333
+customer,region,EAST,'EAST',23,0.0306,0.0306
+customer,region,South ,'South ',23,0.0306,0.0306
+customer,region,North ,'North ',22,0.0293,0.0293
+customer,region,East ,'East ',20,0.0266,0.0266
+customer,region,east,'east',20,0.0266,0.0266
+customer,region,West ,'West ',20,0.0266,0.0266
+customer,region,Central ,'Central ',15,0.02,0.02
+customer,region,NORTH-EAST,'NORTH-EAST',9,0.012,0.012
+customer,region,CENTRAL,'CENTRAL',8,0.0106,0.0106
+customer,region,central,'central',6,0.008,0.008
+customer,region,north-east,'north-east',3,0.004,0.004
+customer,region,North-East ,'North-East ',3,0.004,0.004
+customer,state,Maharashtra,'Maharashtra',4555,6.0612,6.0612
+customer,state,Goa,'Goa',4540,6.0413,6.0413
+customer,state,Rajasthan,'Rajasthan',4481,5.9627,5.9627
+customer,state,Gujarat,'Gujarat',4451,5.9228,5.9228
+customer,state,Karnataka,'Karnataka',4163,5.5396,5.5396
+customer,state,Kerala,'Kerala',4151,5.5236,5.5236
+customer,state,Madhya Pradesh,'Madhya Pradesh',4135,5.5023,5.5023
+customer,state,Telangana,'Telangana',4124,5.4877,5.4877
+customer,state,Tamil Nadu,'Tamil Nadu',4112,5.4717,5.4717
+customer,state,Chhattisgarh,'Chhattisgarh',4004,5.328,5.328
+customer,state,Delhi,'Delhi',3968,5.2801,5.2801
+customer,state,Uttar Pradesh,'Uttar Pradesh',3952,5.2588,5.2588
+customer,state,Punjab,'Punjab',3903,5.1936,5.1936
+customer,state,Haryana,'Haryana',3900,5.1896,5.1896
+customer,state,Odisha,'Odisha',3060,4.0719,4.0719
+customer,state,Bihar,'Bihar',3054,4.0639,4.0639
+customer,state,Jharkhand,'Jharkhand',3027,4.0279,4.0279
+customer,state,West Bengal,'West Bengal',3018,4.016,4.016
+customer,state,Tripura,'Tripura',1177,1.5662,1.5662
+customer,state,Assam,'Assam',1160,1.5436,1.5436
+customer,state,Manipur,'Manipur',1119,1.489,1.489
+customer,state,Meghalaya,'Meghalaya',1096,1.4584,1.4584
+customer,city_tier,Tier 2,'Tier 2',29439,39.1737,39.1737
+customer,city_tier,Tier 1,'Tier 1',26336,35.0446,35.0446
+customer,city_tier,Tier 3,'Tier 3',19375,25.7818,25.7818
+customer,annual_income_band,3-6L,'3-6L',23035,30.652,31.2657
+customer,annual_income_band,6-10L,'6-10L',19810,26.3606,26.8884
+customer,annual_income_band,10-20L,'10-20L',13300,17.6979,18.0523
+customer,annual_income_band,<3L,'<3L',13208,17.5755,17.9274
+customer,annual_income_band,20L+,'20L+',4322,5.7512,5.8663
+customer,annual_income_band,,NaN,1475,1.9627,
+customer,preferred_language,Tamil,'Tamil',9449,12.5735,12.5735
+customer,preferred_language,Bengali,'Bengali',9431,12.5496,12.5496
+customer,preferred_language,English,'English',9418,12.5323,12.5323
+customer,preferred_language,Kannada,'Kannada',9402,12.511,12.511
+customer,preferred_language,Marathi,'Marathi',9391,12.4963,12.4963
+customer,preferred_language,Gujarati,'Gujarati',9388,12.4923,12.4923
+customer,preferred_language,Telugu,'Telugu',9341,12.4298,12.4298
+customer,preferred_language,Hindi,'Hindi',9330,12.4152,12.4152
+customer,preferred_device,Android App,'Android App',36567,48.6587,48.6587
+customer,preferred_device,Mobile Web,'Mobile Web',17339,23.0725,23.0725
+customer,preferred_device,Desktop Web,'Desktop Web',11490,15.2894,15.2894
+customer,preferred_device,iOS App,'iOS App',9754,12.9794,12.9794
+customer,acquisition_channel,Paid Search,'Paid Search',14207,18.9049,18.9049
+customer,acquisition_channel,Paid Social,'Paid Social',13436,17.8789,17.8789
+customer,acquisition_channel,Organic,'Organic',12829,17.0712,17.0712
+customer,acquisition_channel,Direct,'Direct',12093,16.0918,16.0918
+customer,acquisition_channel,Display,'Display',8400,11.1776,11.1776
+customer,acquisition_channel,Email,'Email',8179,10.8836,10.8836
+customer,acquisition_channel,Affiliate,'Affiliate',6006,7.992,7.992
+customer,loyalty_tier,Silver,'Silver',30053,39.9907,39.9907
+customer,loyalty_tier,Gold,'Gold',21155,28.1504,28.1504
+customer,loyalty_tier,New,'New',16554,22.0279,22.0279
+customer,loyalty_tier,Platinum,'Platinum',7388,9.831,9.831
+customer,customer_segment,Value Seekers,'Value Seekers',20860,27.7578,27.7578
+customer,customer_segment,Occasional Shoppers,'Occasional Shoppers',17573,23.3839,23.3839
+customer,customer_segment,Convenience First,'Convenience First',14979,19.9321,19.9321
+customer,customer_segment,Category Loyalists,'Category Loyalists',11325,15.0699,15.0699
+customer,customer_segment,Premium Digital,'Premium Digital',10413,13.8563,13.8563
+customer,personalisation_consent,Yes,'Yes',53931,71.7645,71.7645
+customer,personalisation_consent,No,'No',18242,24.2741,24.2741
+customer,personalisation_consent,Unknown,'Unknown',2977,3.9614,3.9614
+customer,experiment_group,Control,'Control',39533,52.6055,52.6055
+customer,experiment_group,Personalised Offer,'Personalised Offer',17876,23.7871,23.7871
+customer,experiment_group,Personalised Content,'Personalised Content',17741,23.6075,23.6075
+customer,fraud_risk_band,Low,'Low',68516,91.1723,91.1723
+customer,fraud_risk_band,Medium,'Medium',5550,7.3852,7.3852
+customer,fraud_risk_band,High,'High',1084,1.4424,1.4424
+touchpoint,channel,Paid Search,'Paid Search',72219,19.3637,19.3637
+touchpoint,channel,Paid Social,'Paid Social',65001,17.4284,17.4284
+touchpoint,channel,Organic,'Organic',63528,17.0335,17.0335
+touchpoint,channel,Direct,'Direct',61389,16.4599,16.4599
+touchpoint,channel,Email,'Email',42475,11.3886,11.3886
+touchpoint,channel,Display,'Display',38530,10.3309,10.3309
+touchpoint,channel,Affiliate,'Affiliate',29818,7.995,7.995
+touchpoint,event_type,product_view,'product_view',74463,19.9654,19.9654
+touchpoint,event_type,impression,'impression',70984,19.0326,19.0326
+touchpoint,event_type,click,'click',65137,17.4649,17.4649
+touchpoint,event_type,add_to_cart,'add_to_cart',48284,12.9462,12.9462
+touchpoint,event_type,landing_view,'landing_view',32944,8.8331,8.8331
+touchpoint,event_type,site_search,'site_search',31380,8.4138,8.4138
+touchpoint,event_type,checkout_start,'checkout_start',29388,7.8797,7.8797
+touchpoint,event_type,purchase,'purchase',20380,5.4644,5.4644
+touchpoint,device_type,Android App,'Android App',182471,48.9251,48.9251
+touchpoint,device_type,Mobile Web,'Mobile Web',85451,22.9116,22.9116
+touchpoint,device_type,Desktop Web,'Desktop Web',56944,15.2681,15.2681
+touchpoint,device_type,iOS App,'iOS App',48094,12.8952,12.8952
+touchpoint,platform,App,'App',230565,61.8203,61.8203
+touchpoint,platform,Web,'Web',142395,38.1797,38.1797
+touchpoint,product_category,Fashion,'Fashion',74500,19.9753,19.9753
+touchpoint,product_category,Electronics,'Electronics',59948,16.0736,16.0736
+touchpoint,product_category,Home & Kitchen,'Home & Kitchen',51623,13.8414,13.8414
+touchpoint,product_category,Smartphones,'Smartphones',48512,13.0073,13.0073
+touchpoint,product_category,Grocery,'Grocery',44904,12.0399,12.0399
+touchpoint,product_category,Beauty,'Beauty',33557,8.9975,8.9975
+touchpoint,product_category,Sports,'Sports',30297,8.1234,8.1234
+touchpoint,product_category,Books,'Books',29619,7.9416,7.9416
+touchpoint,region_observed,West,'West',89746,24.0632,24.0632
+touchpoint,region_observed,South,'South',81960,21.9755,21.9755
+touchpoint,region_observed,North,'North',77634,20.8156,20.8156
+touchpoint,region_observed,East,'East',60533,16.2304,16.2304
+touchpoint,region_observed,Central,'Central',40753,10.9269,10.9269
+touchpoint,region_observed,North-East,'North-East',22334,5.9883,5.9883
+touchpoint,experiment_group,Control,'Control',186928,50.1201,50.1201
+touchpoint,experiment_group,Personalised Offer,'Personalised Offer',85439,22.9084,22.9084
+touchpoint,experiment_group,Personalised Content,'Personalised Content',84938,22.774,22.774
+touchpoint,experiment_group,Unassigned,'Unassigned',15655,4.1975,4.1975
+touchpoint,source_system,Web Analytics,'Web Analytics',124917,33.4934,33.4934
+touchpoint,source_system,Google Ads Export,'Google Ads Export',72219,19.3637,19.3637
+touchpoint,source_system,Social Ads Export,'Social Ads Export',65001,17.4284,17.4284
+touchpoint,source_system,CRM Campaign Log,'CRM Campaign Log',42475,11.3886,11.3886
+touchpoint,source_system,Ad Server Log,'Ad Server Log',38530,10.3309,10.3309
+touchpoint,source_system,Affiliate Network,'Affiliate Network',29818,7.995,7.995
+campaign_daily,channel,Paid Social,'Paid Social',3585,20.837,20.837
+campaign_daily,channel,Paid Search,'Paid Search',3515,20.4301,20.4301
+campaign_daily,channel,Display,'Display',3489,20.279,20.279
+campaign_daily,channel,Email,'Email',3417,19.8605,19.8605
+campaign_daily,channel,Affiliate,'Affiliate',3199,18.5934,18.5934
+campaign_daily,campaign_objective,Category Growth,'Category Growth',4638,26.9573,26.9573
+campaign_daily,campaign_objective,Retention,'Retention',4138,24.0511,24.0511
+campaign_daily,campaign_objective,Conversion,'Conversion',3540,20.5754,20.5754
+campaign_daily,campaign_objective,Acquisition,'Acquisition',2794,16.2395,16.2395
+campaign_daily,campaign_objective,App Install,'App Install',2095,12.1767,12.1767
+campaign_daily,target_segment,Premium Digital,'Premium Digital',3218,18.7039,18.7039
+campaign_daily,target_segment,Convenience First,'Convenience First',3140,18.2505,18.2505
+campaign_daily,target_segment,Occasional Shoppers,'Occasional Shoppers',2654,15.4257,15.4257
+campaign_daily,target_segment,Category Loyalists,'Category Loyalists',2390,13.8913,13.8913
+campaign_daily,target_segment,Value Seekers,'Value Seekers',2122,12.3336,12.3336
+campaign_daily,target_segment,Lapsed Customers,'Lapsed Customers',2051,11.921,11.921
+campaign_daily,target_segment,All Customers,'All Customers',1630,9.474,9.474
+campaign_daily,target_region,North-East,'North-East',3497,20.3255,20.3255
+campaign_daily,target_region,East,'East',3050,17.7274,17.7274
+campaign_daily,target_region,All India,'All India',3009,17.4891,17.4891
+campaign_daily,target_region,Central,'Central',2346,13.6356,13.6356
+campaign_daily,target_region,South,'South',2170,12.6126,12.6126
+campaign_daily,target_region,West,'West',1605,9.3287,9.3287
+campaign_daily,target_region,North,'North',1528,8.8811,8.8811
+campaign_daily,bid_strategy,Maximise Conversions,'Maximise Conversions',4718,27.4223,27.4223
+campaign_daily,bid_strategy,Target CPA,'Target CPA',3637,21.1392,21.1392
+campaign_daily,bid_strategy,Target ROAS,'Target ROAS',3487,20.2674,20.2674
+campaign_daily,bid_strategy,CPC,'CPC',2950,17.1462,17.1462
+campaign_daily,bid_strategy,CPM,'CPM',2413,14.025,14.025
+campaign_daily,creative_type,Native,'Native',3701,21.5112,21.5112
+campaign_daily,creative_type,Video,'Video',3074,17.8669,17.8669
+campaign_daily,creative_type,Carousel,'Carousel',3013,17.5124,17.5124
+campaign_daily,creative_type,Static,'Static',2841,16.5126,16.5126
+campaign_daily,creative_type,Text,'Text',2613,15.1874,15.1874
+campaign_daily,creative_type,Dynamic Product Ad,'Dynamic Product Ad',1963,11.4095,11.4095
+campaign_daily,experiment_cell,Holdout,'Holdout',5451,31.6827,31.6827
+campaign_daily,experiment_cell,Creative A,'Creative A',5126,29.7937,29.7937
+campaign_daily,experiment_cell,Creative B,'Creative B',3544,20.5987,20.5987
+campaign_daily,experiment_cell,Control Creative,'Control Creative',3084,17.925,17.925
+campaign_daily,currency,INR,'INR',17205,100.0,100.0
+channel_region_daily,channel,Paid Search,'Paid Search',4380,14.2857,14.2857
+channel_region_daily,channel,Paid Social,'Paid Social',4380,14.2857,14.2857
+channel_region_daily,channel,Display,'Display',4380,14.2857,14.2857
+channel_region_daily,channel,Email,'Email',4380,14.2857,14.2857
+channel_region_daily,channel,Affiliate,'Affiliate',4380,14.2857,14.2857
+channel_region_daily,channel,Organic,'Organic',4380,14.2857,14.2857
+channel_region_daily,channel,Direct,'Direct',4380,14.2857,14.2857
+channel_region_daily,region,East,'East',5097,16.6243,16.6243
+channel_region_daily,region,Central,'Central',5096,16.621,16.621
+channel_region_daily,region,North,'North',5094,16.6145,16.6145
+channel_region_daily,region,South,'South',5094,16.6145,16.6145
+channel_region_daily,region,West,'West',5090,16.6014,16.6014
+channel_region_daily,region,North-East,'North-East',5090,16.6014,16.6014
+channel_region_daily,region,west,'west',11,0.0359,0.0359
+channel_region_daily,region,north-east,'north-east',10,0.0326,0.0326
+channel_region_daily,region,North-East ,'North-East ',10,0.0326,0.0326
+channel_region_daily,region,south,'south',9,0.0294,0.0294
+channel_region_daily,region,West ,'West ',9,0.0294,0.0294
+channel_region_daily,region,north,'north',8,0.0261,0.0261
+channel_region_daily,region,North ,'North ',8,0.0261,0.0261
+channel_region_daily,region,central,'central',7,0.0228,0.0228
+channel_region_daily,region,Central ,'Central ',7,0.0228,0.0228
+channel_region_daily,region,East ,'East ',7,0.0228,0.0228
+channel_region_daily,region,South ,'South ',7,0.0228,0.0228
+channel_region_daily,region,east,'east',6,0.0196,0.0196
+channel_region_daily,budget_scenario,Baseline,'Baseline',21336,69.589,69.589
+channel_region_daily,budget_scenario,Constrained,'Constrained',4956,16.1644,16.1644
+channel_region_daily,budget_scenario,Festival Surge,'Festival Surge',4368,14.2466,14.2466
+channel_region_daily,source_system,Marketing Finance Mart,'Marketing Finance Mart',21900,71.4286,71.4286
+channel_region_daily,source_system,Web Analytics Cost Model,'Web Analytics Cost Model',8760,28.5714,28.5714

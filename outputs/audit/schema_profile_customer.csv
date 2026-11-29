@@ -1,0 +1,26 @@
+table,column,dtype,rows,non_null,null_count,null_pct,distinct_count,min,max,sample_values
+customer,customer_id,str,75150,75150,0,0.0,75000,,,'CUST0000001' | 'CUST0000002' | 'CUST0000003'
+customer,signup_date,datetime64[us],75150,75150,0,0.0,1251,2021-01-28T00:00:00,2024-07-01T00:00:00,Timestamp('2021-03-26 00:00:00') | Timestamp('2022-11-02 00:00:00') | Timestamp('2022-09-25 00:00:00')
+customer,age,float64,75150,74253,897,1.1936,62,15.0,99.0,np.float64(51.0) | np.float64(49.0) | np.float64(42.0)
+customer,gender,str,75150,75150,0,0.0,16,,,'Male' | 'Female' | 'female'
+customer,region,str,75150,75150,0,0.0,24,,,'East' | 'South' | 'North'
+customer,state,str,75150,75150,0,0.0,22,,,'West Bengal' | 'Telangana' | 'Uttar Pradesh'
+customer,city_tier,str,75150,75150,0,0.0,3,,,'Tier 1' | 'Tier 2' | 'Tier 3'
+customer,annual_income_band,str,75150,73675,1475,1.9627,5,,,'6-10L' | '3-6L' | '10-20L'
+customer,preferred_language,str,75150,75150,0,0.0,8,,,'Kannada' | 'Tamil' | 'English'
+customer,preferred_device,str,75150,75150,0,0.0,4,,,'Android App' | 'Desktop Web' | 'Mobile Web'
+customer,acquisition_channel,str,75150,75150,0,0.0,7,,,'Direct' | 'Organic' | 'Paid Search'
+customer,loyalty_tier,str,75150,75150,0,0.0,4,,,'Silver' | 'New' | 'Gold'
+customer,customer_segment,str,75150,75150,0,0.0,5,,,'Value Seekers' | 'Premium Digital' | 'Occasional Shoppers'
+customer,personalisation_consent,str,75150,75150,0,0.0,3,,,'Yes' | 'No' | 'Unknown'
+customer,app_user_flag,int64,75150,75150,0,0.0,2,0,1,np.int64(1) | np.int64(0)
+customer,experiment_group,str,75150,75150,0,0.0,3,,,'Personalised Offer' | 'Personalised Content' | 'Control'
+customer,first_order_date,datetime64[us],75150,70665,4485,5.9681,1427,2021-01-29T00:00:00,2024-12-28T00:00:00,Timestamp('2021-07-03 00:00:00') | Timestamp('2023-03-20 00:00:00') | Timestamp('2023-01-20 00:00:00')
+customer,lifetime_orders,int64,75150,75150,0,0.0,41,0,40,np.int64(4) | np.int64(1) | np.int64(8)
+customer,lifetime_gmv_inr,float64,75150,75150,0,0.0,69219,0.0,1208272.28,np.float64(5451.32) | np.float64(941.42) | np.float64(29314.77)
+customer,return_rate_12m,float64,75150,75150,0,0.0,4187,0.0001,0.6961,np.float64(0.1644) | np.float64(0.2317) | np.float64(0.1547)
+customer,avg_discount_pct,float64,75150,75150,0,0.0,3913,0.0,0.5371,np.float64(0.1075) | np.float64(0.2599) | np.float64(0.2068)
+customer,days_since_last_purchase,float64,75150,70665,4485,5.9681,743,0.0,900.0,np.float64(182.0) | np.float64(105.0) | np.float64(42.0)
+customer,churn_180d_label,int64,75150,75150,0,0.0,2,0,1,np.int64(1) | np.int64(0)
+customer,fraud_risk_band,str,75150,75150,0,0.0,3,,,'Low' | 'Medium' | 'High'
+customer,record_updated_ts_utc,str,75150,75150,0,0.0,44356,,,'2026-06-29T09:30:00Z' | '2026-05-21T09:57:00Z' | '2026-06-08T00:32:00Z'

@@ -1,0 +1,7 @@
+table,key,key_columns,rows,unique_keys,rows_per_key_min,rows_per_key_max,duplicate_key_count,duplicate_rows_beyond_first,null_key_rows,is_unique,note
+customer,customer_id,customer_id,75150,75000,1,2,150,150,0,False,one row per snapshot; 150 customers should repeat
+touchpoint,touchpoint_id,touchpoint_id,372960,372260,1,2,700,700,0,False,expected 700 duplicated ids
+touchpoint,journey_id (event grain),journey_id,372960,120000,1,7,104137,252960,0,False,repeats by design: 1–7 events per journey
+campaign_daily,performance_date + campaign_id,performance_date + campaign_id,17205,17125,1,2,80,80,0,False,expected 80 duplicated pairs
+channel_region_daily,date + channel + region (raw region),performance_date + channel + region,30660,30660,1,1,0,0,0,True,raw region has case/whitespace variants
+channel_region_daily,date + channel + region (normalised region),performance_date + channel + region,30660,30660,1,1,0,0,0,True,region trimmed and title-cased
