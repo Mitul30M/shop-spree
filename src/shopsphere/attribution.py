@@ -352,3 +352,247 @@ def reconcile_journey_vs_channel_region(
         )
 
     return pd.DataFrame(jobs), pd.DataFrame(regions).sort_values("abs_difference", ascending=False)
+
+
+# ---------------------------------------------------------------------------
+# P4.07 — reconciliation level 2: journeys vs platform conversions
+# ---------------------------------------------------------------------------
+PAID_CHANNELS: tuple[str, ...] = ("Paid Search", "Paid Social", "Display", "Email", "Affiliate")
+
+
+def platform_channel_summary(orders: pd.DataFrame, campaign_day: pd.DataFrame) -> pd.DataFrame:
+    """Platform-claimed conversions and revenue against journey orders, per channel."""
+    platform = (
+        campaign_day.groupby("channel")
+        .agg(
+            attributed_conversions_7d=("attributed_conversions_7d", "sum"),
+            view_through_conversions=("view_through_conversions", "sum"),
+            attributed_revenue_7d_inr=("attributed_revenue_7d_inr", "sum"),
+            platform_spend_inr=("actual_spend_inr", "sum"),
+        )
+        .reset_index()
+    )
+    journey = (
+        orders.groupby("channel")
+        .agg(
+            journey_orders=("order_id", "size"),
+            journey_gross_inr=("order_value_inr", "sum"),
+            journey_margin_inr=("contribution_margin_inr", "sum"),
+        )
+        .reset_index()
+    )
+
+    out = platform.merge(journey, on="channel", how="outer")
+    # The dictionary describes view-through as a subset ("credited without a click").
+    # That holds for four of five channels; Display reports more view-through than
+    # attributed conversions, so the subtraction is only meaningful where it nests.
+    out["view_through_nested"] = (
+        out["view_through_conversions"] <= out["attributed_conversions_7d"]
+    )
+    out["click_based_conversions"] = np.where(
+        out["view_through_nested"],
+        out["attributed_conversions_7d"] - out["view_through_conversions"],
+        np.nan,
+    )
+    out["platform_to_journey_ratio"] = out["attributed_conversions_7d"] / out["journey_orders"]
+    out["revenue_over_claim_pct"] = 100 * (
+        out["attributed_revenue_7d_inr"] / out["journey_gross_inr"] - 1
+    )
+    return out.sort_values("attributed_conversions_7d", ascending=False).reset_index(drop=True)
+
+
+def reconciliation_waterfall(orders: pd.DataFrame, campaign_day: pd.DataFrame) -> pd.DataFrame:
+    """Platform claimed conversions down to journey orders on the paid channels.
+
+    **View-through is deliberately not subtracted as a step.** The dictionary describes it
+    as a subset of attributed conversions ("credited without a click"), but Display reports
+    4,806 view-through against 3,490 attributed, which is impossible if nested (DQ-025).
+    Subtracting it would produce a negative click-based count for one channel and make the
+    waterfall look precise where it is not.
+
+    The single deduction is therefore a **residual**: attribution-window differences,
+    cross-campaign duplicate credit and view-through together, which cannot be separated
+    in this data. It is labelled as a residual rather than split by assumption.
+    """
+    claimed = float(campaign_day["attributed_conversions_7d"].sum())
+    journey_paid = int(orders["channel"].isin(PAID_CHANNELS).sum())
+    excess = claimed - journey_paid
+    view_through = float(campaign_day["view_through_conversions"].sum())
+
+    steps = [
+        (
+            "Platform attributed conversions (7-day window)",
+            claimed,
+            claimed,
+            "campaign_day.attributed_conversions_7d",
+        ),
+        (
+            "Less claims beyond paid journey orders (window + duplicate credit + view-through)",
+            -excess,
+            journey_paid,
+            "residual, not separately observable",
+        ),
+        (
+            "Journey orders on the five paid channels",
+            journey_paid,
+            journey_paid,
+            "purchase events",
+        ),
+    ]
+    frame = pd.DataFrame(
+        [
+            {
+                "step": name,
+                "amount": round(amount, 2),
+                "running_total": round(running, 2),
+                "pct_of_platform_claimed": round(100 * running / claimed, 4),
+                "source": source,
+            }
+            for name, amount, running, source in steps
+        ]
+    )
+    frame.attrs["view_through_conversions"] = view_through
+    frame.attrs["view_through_pct_of_claimed"] = round(100 * view_through / claimed, 4)
+    return frame
+
+
+def monthly_platform_comparison(orders: pd.DataFrame, campaign_day: pd.DataFrame) -> pd.DataFrame:
+    """Platform conversions against paid journey orders by month."""
+    paid_orders = orders.loc[orders["channel"].isin(PAID_CHANNELS)].copy()
+    paid_orders["month"] = pd.to_datetime(paid_orders["business_date"]).dt.to_period("M")
+    campaign = campaign_day.copy()
+    campaign["month"] = pd.to_datetime(campaign["performance_date"]).dt.to_period("M")
+
+    frame = pd.concat(
+        [
+            campaign.groupby("month")["attributed_conversions_7d"].sum().rename("platform_conversions"),
+            paid_orders.groupby("month").size().rename("journey_orders"),
+        ],
+        axis=1,
+    ).dropna()
+    frame["ratio"] = frame["platform_conversions"] / frame["journey_orders"]
+    frame["month"] = frame.index.astype(str)
+    return frame.reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# P4.08 — reconciliation level 3: revenue and three ROAS definitions
+# ---------------------------------------------------------------------------
+def revenue_roas_comparison(
+    orders: pd.DataFrame, channel_region: pd.DataFrame, campaign_day: pd.DataFrame
+) -> pd.DataFrame:
+    """Three revenue sources and three ROAS definitions per channel.
+
+    ``journey_gross_roas`` uses the channel's own spend from ``channel_region_daily``;
+    ``platform_roas`` uses the campaign table's ``actual_spend_inr``. They are different
+    denominators from different sources and are deliberately not forced to agree (S19).
+    """
+    region = channel_region.groupby("channel").agg(
+        channel_region_gross_inr=("gross_revenue_inr", "sum"),
+        channel_region_spend_inr=("spend_inr", "sum"),
+    )
+    journey = orders.groupby("channel").agg(
+        journey_gross_inr=("order_value_inr", "sum"),
+        journey_margin_inr=("contribution_margin_inr", "sum"),
+    )
+    platform = campaign_day.groupby("channel").agg(
+        attributed_revenue_7d_inr=("attributed_revenue_7d_inr", "sum"),
+        platform_spend_inr=("actual_spend_inr", "sum"),
+    )
+
+    out = region.join(journey, how="outer").join(platform, how="outer").reset_index()
+    out["revenue_gap_pct"] = 100 * (
+        out["attributed_revenue_7d_inr"] / out["journey_gross_inr"] - 1
+    )
+    out["platform_roas"] = [
+        metrics.roas(r, s)
+        for r, s in zip(out["attributed_revenue_7d_inr"], out["platform_spend_inr"])
+    ]
+    out["journey_gross_roas"] = [
+        metrics.roas(r, s)
+        for r, s in zip(out["journey_gross_inr"], out["channel_region_spend_inr"])
+    ]
+    out["journey_contribution_roas"] = [
+        metrics.contribution_roas(r, s)
+        for r, s in zip(out["journey_margin_inr"], out["channel_region_spend_inr"])
+    ]
+    return out.sort_values("journey_gross_inr", ascending=False).reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# P4.09 — quantified gap drivers
+# ---------------------------------------------------------------------------
+def gap_drivers(
+    orders: pd.DataFrame,
+    touchpoint: pd.DataFrame,
+    channel_region: pd.DataFrame,
+    campaign_day: pd.DataFrame,
+    level1: pd.DataFrame,
+) -> pd.DataFrame:
+    """Quantify each driver that makes the three sources disagree."""
+    platform_conversions = float(campaign_day["attributed_conversions_7d"].sum())
+    view_through = float(campaign_day["view_through_conversions"].sum())
+    journey_paid = int(orders["channel"].isin(PAID_CHANNELS).sum())
+    platform_revenue = float(campaign_day["attributed_revenue_7d_inr"].sum())
+    actual_revenue = float(orders["order_value_inr"].sum())
+
+    paid = channel_region["channel"].isin(PAID_CHANNELS)
+    spend_region = float(channel_region.loc[paid, "spend_inr"].sum())
+    spend_campaign = float(campaign_day["actual_spend_inr"].sum())
+
+    ist_row = level1.loc[level1["assignment"].str.contains("IST")]
+    ist_gap = int(ist_row["abs_difference"].iloc[0]) if len(ist_row) else 0
+
+    rows = [
+        (
+            "View-through credit included in platform conversions",
+            view_through,
+            "conversions",
+            f"{100 * view_through / platform_conversions:.2f}% of platform-claimed conversions",
+        ),
+        (
+            "Platform conversion over-claim",
+            platform_conversions - journey_paid,
+            "conversions",
+            f"platform claims {platform_conversions:,.0f} for {journey_paid:,} paid-channel orders",
+        ),
+        (
+            "Platform revenue over-claim",
+            platform_revenue - actual_revenue,
+            "INR",
+            f"{100 * (platform_revenue / actual_revenue - 1):.2f}% above actual gross revenue",
+        ),
+        (
+            "Paid spend differs between the two spend sources",
+            spend_region - spend_campaign,
+            "INR",
+            f"channel_region INR {spend_region:,.0f} vs campaign INR {spend_campaign:,.0f} "
+            f"({100 * (spend_region / spend_campaign - 1):.2f}%)",
+        ),
+        (
+            "Anonymous events that cannot be tied to a customer",
+            int(touchpoint["customer_id"].isna().sum()),
+            "events",
+            f"{100 * touchpoint['customer_id'].isna().mean():.2f}% of events",
+        ),
+        (
+            "Orders misplaced if the date basis were IST",
+            ist_gap,
+            "orders",
+            f"{100 * ist_gap / len(orders):.2f}% of orders would land in the wrong channel-region-day",
+        ),
+        (
+            "Null spend rows",
+            int(channel_region["spend_inr"].isna().sum()) + int(campaign_day["actual_spend_inr"].isna().sum()),
+            "rows",
+            "92 channel-region + 67 campaign; flagged, never zero-filled",
+        ),
+        (
+            "Null attributed revenue rows",
+            int(campaign_day["attributed_revenue_7d_inr"].isna().sum()),
+            "rows",
+            "flagged, never zero-filled",
+        ),
+    ]
+
+    return pd.DataFrame(rows, columns=["driver", "value", "unit", "detail"])

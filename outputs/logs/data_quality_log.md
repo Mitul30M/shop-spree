@@ -196,3 +196,10 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
   3. **Rounding**: credits are stored to six decimals, so 6,114 converted journeys sum to 0.999999 or 1.000002.
 - Impact: credit is recomputed from the deduplicated touchpoints for every method (P4.01). The provided columns are retained for audit only. Summing them naively would overstate channel credit by a factor of 120,000 / 20,343 ≈ **5.9×**.
 - Evidence: `outputs/tables/phase4_provided_vs_recomputed.csv`, `src/shopsphere/attribution.py`
+
+### DQ-025 | Phase 4 | campaign_daily | DISCREPANCY
+- What: `view_through_conversions` is **not** a subset of `attributed_conversions_7d` for every channel. Display reports **4,806 view-through conversions against 3,490 attributed conversions** — impossible if the dictionary's description ("conversions credited without a click") is to be read as a subset.
+- Rows affected: all Display campaign-days (3,489 rows). The other four channels nest correctly (view-through 771–2,840 against attributed 3,665–9,494).
+- Why: the two fields are not internally consistent for Display. Either the view-through figure includes conversions outside the attributed window, or one of the two columns is misaligned for that channel. The dictionary does not say.
+- Impact: the level-2 waterfall **does not subtract view-through as a step**. Doing so would have produced a click-based conversion count of **−1,316** for Display and made a headline reconciliation number negative. View-through is reported separately (11,355 conversions, 38.61% of platform claims) as an upper-bound explanation of the gap, and the waterfall carries a single labelled residual instead. Per-channel nesting is exposed in `phase4_platform_by_channel.csv` via `view_through_nested`.
+- Evidence: `outputs/tables/phase4_platform_by_channel.csv`, `outputs/tables/phase4_waterfall.csv`

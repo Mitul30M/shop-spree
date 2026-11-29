@@ -1,0 +1,4 @@
+step,amount,running_total,pct_of_platform_claimed,source
+Platform attributed conversions (7-day window),29412.0,29412.0,100.0,campaign_day.attributed_conversions_7d
+Less claims beyond paid journey orders (window + duplicate credit + view-through),-17203.0,12209.0,41.5103,"residual, not separately observable"
+Journey orders on the five paid channels,12209.0,12209.0,41.5103,purchase events

@@ -1,0 +1,9 @@
+driver,value,unit,detail
+View-through credit included in platform conversions,11355.0,conversions,38.61% of platform-claimed conversions
+Platform conversion over-claim,17203.0,conversions,"platform claims 29,412 for 12,209 paid-channel orders"
+Platform revenue over-claim,16445678.000000015,INR,16.87% above actual gross revenue
+Paid spend differs between the two spend sources,171591.98000000417,INR,"channel_region INR 55,368,958 vs campaign INR 55,197,366 (0.31%)"
+Anonymous events that cannot be tied to a customer,15624.0,events,4.20% of events
+Orders misplaced if the date basis were IST,7802.0,orders,38.35% of orders would land in the wrong channel-region-day
+Null spend rows,159.0,rows,"92 channel-region + 67 campaign; flagged, never zero-filled"
+Null attributed revenue rows,93.0,rows,"flagged, never zero-filled"

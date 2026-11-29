@@ -1,0 +1,6 @@
+item,value,reason
+primary reporting method,position_based,"40/40/20 balances journey-openers and closers; last-touch is degenerate here (equals the purchase channel 20,343/20,343) and linear ignores position entirely"
+sensitivity 1,linear,re-run the Phase 9 allocation with linear credit
+sensitivity 2,last_touch,re-run with last-touch credit
+what Phase 9 must not do,treat credited orders as a response curve,"credit shares are bookkeeping, not elasticities"
+ranking robustness,stable across methods,"no channel changes rank between last-touch, linear and position-based (P4.05), so allocation conclusions are insensitive to the method"
