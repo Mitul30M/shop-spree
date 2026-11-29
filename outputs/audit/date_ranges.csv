@@ -1,0 +1,11 @@
+table,column,kind,window_check,non_null,min_date,max_date,distinct_dates,rows_before_window,rows_after_window
+customer,signup_date,attribute,informational,75150,2021-01-28,2024-07-01,1251,75085,0
+customer,first_order_date,attribute,informational,70665,2021-01-29,2024-12-28,1427,65461,0
+customer,record_updated_ts_utc,load,informational,75150,2026-05-16,2026-07-03,49,0,4
+touchpoint,event_timestamp,event,enforced,372960,2024-07-01,2026-06-30,730,0,0
+touchpoint,event_date_reported,reported,informational,372960,2024-06-30,2026-07-01,732,1,1
+touchpoint,ingestion_ts_utc,load,informational,372960,2024-07-01,2026-07-01,731,0,346
+campaign_daily,performance_date,performance,enforced,17205,2024-07-01,2026-06-30,730,0,0
+campaign_daily,record_loaded_ts_utc,load,informational,17205,2024-07-02,2026-07-01,730,0,16
+channel_region_daily,performance_date,performance,enforced,30660,2024-07-01,2026-06-30,730,0,0
+channel_region_daily,record_loaded_ts_utc,load,informational,30660,2024-07-02,2026-07-01,730,0,42

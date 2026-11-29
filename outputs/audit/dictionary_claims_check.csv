@@ -24,7 +24,7 @@ C22,budget scenarios cover 508 / 118 / 104 dates,508 / 118 / 104,"Baseline=508, 
 C23,channel-region spend_inr has 92 nulls,92,92,Y,
 C24,campaign actual_spend_inr has 67 nulls,67,67,Y,
 C25,campaign attributed_revenue_7d_inr has 93 nulls,93,93,Y,
-C26,event_date_reported differs from event_timestamp on ~0.9% of rows,~0.9%,0.88%,Y,
+C26,event_date_reported differs from event_timestamp on ~0.9% of rows,~0.9%,0.41%,N,"Dictionary figure reproduces only by misreading the 7,428 offset-less timestamps as UTC; they are IST wall-clock (DQ-006), which gives 0.41%. Claim is wrong."
 C27,customer region has 24 raw variants,24,24,Y,
 C28,channel-region region has 18 raw variants,18,18,Y,
 C29,gender has 16 raw spellings,16,16,Y,

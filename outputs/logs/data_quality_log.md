@@ -30,3 +30,38 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Impact: Phase 2 must assert a row-count delta of exactly 0 for region cleaning, and must validate against the **union** of both tables' accepted spellings (`customer.region` carries UPPERCASE variants that `channel_region_daily.region` never uses: 24 = 6x4 vs 18 = 6x3). Validation must raise on any unmapped value.
 - Evidence: `outputs/audit/categorical_inventory.csv`, `outputs/audit/key_uniqueness.csv`, `visualizations/phase1_region_spelling_variants.png`
 
+
+### DQ-004 | Phase 1 | touchpoint | DISCREPANCY
+- What: 10,661 touchpoint rows have `channel` = Organic or Direct but carry a `campaign_id` whose campaign belongs to a paid channel. Paid-channel rows show zero disagreement.
+- Rows affected: 10,661 of 258,704 rows with a non-null `campaign_id` (4.12%); 10,661 of 124,917 Organic/Direct rows (8.53%).
+- Why: Non-paid sessions are tagged with paid campaign ids. The direction is one-sided (R07 = 0 violations among 248,043 paid rows), so this is a systematic tagging rule, not corruption.
+- Impact: Attribution must key on `touchpoint.channel`, never on the campaign's channel. Joining touchpoints to campaigns on `campaign_id` would move 10,661 organic/direct events into paid channels and inflate paid-attributed revenue. Also note the converse of C15: all null `campaign_id` are Organic/Direct, but not all Organic/Direct rows are null.
+- Evidence: `outputs/audit/referential_integrity.csv` (R07, R08)
+
+### DQ-005 | Phase 1 | touchpoint | DISCREPANCY
+- What: 45,683 journeys (38.07%) contain no `product_view` event, so they have no prediction point under the S7 definition (first `product_view`).
+- Rows affected: 45,683 of 120,000 journeys; 2,036 of those also contain a purchase (1.70% of all journeys).
+- Why: The journey event mix varies; many journeys consist only of impressions, clicks or landing views.
+- Impact: The modelling population is 74,317 journeys, not 120,000, and the exclusion is not random — 43,647 excluded journeys never convert while 2,036 do. Phase 6 must report the modelling population and its base rate explicitly. The 2,036 converting-but-unscoreable journeys need a documented fallback (different prediction point, or exclusion with coverage stated).
+- Evidence: `outputs/audit/outcome_structure.csv`
+
+### DQ-006 | Phase 1 | touchpoint | CORRECTION
+- What: The 7,428 `event_timestamp` cells with no timezone offset are **IST wall-clock** times, not UTC. This resolves the open question in DQ-002.
+- Rows affected: 7,428 of 372,960 (1.99%)
+- Why: Read as IST they agree with `event_date_reported` on 99.64% of those rows; read as UTC, on 76.05%. Known-offset rows reconcile at 99.59%, so IST sits at the same noise level. Concrete proof: an offset-less `2025-11-17T04:13:38` is reported as `2025-11-16`, which is only consistent with 04:13 IST = 22:43 UTC on the 16th.
+- Impact: Parse rule is explicit offsets honoured, offset-less read as `Asia/Kolkata` (`shopsphere.timeutils.parse_event_timestamp`). Consequences: (a) `event_date_reported` drift is **0.41%**, not the dictionary's ~0.9% — C26 therefore fails verification; (b) under the correct rule **0** events fall outside 2024-07-01..2026-06-30 UTC, whereas the naive-as-UTC rule manufactured 4; (c) journeys where a purchase appeared to precede the first `product_view` fall from 259 to 0.
+- Evidence: `outputs/audit/naive_timestamp_zone_test.csv`, `outputs/audit/reported_date_drift.csv`, `outputs/audit/dictionary_claims_check.csv` (C26), `visualizations/phase1_naive_timestamp_reconciliation.png`
+
+### DQ-007 | Phase 1 | customer | DISCREPANCY
+- What: Every customer snapshot row was written between 2026-05-16 and 2026-07-03 (`record_updated_ts_utc`). The table is an as-of-mid-2026 snapshot, not a historical record.
+- Rows affected: 75,150 of 75,150 (100%)
+- Why: The source exports the current customer state with 150 customers carrying two versions inside that window.
+- Impact: All time-varying customer fields (`lifetime_*`, `days_since_last_purchase`, `return_rate_12m`, `avg_discount_pct`, `churn_180d_label`, and by default `loyalty_tier` and `customer_segment`) describe customers *after* the 2024–2025 events being modelled. They are banned as features for early journeys (S7) and would leak the future if used. Static fields (gender, region, signup cohort, acquisition channel) remain usable.
+- Evidence: `outputs/audit/timestamp_audit.csv`, `outputs/audit/date_ranges.csv`
+
+### DQ-008 | Phase 1 | touchpoint | ASSUMPTION
+- What: No business-date timezone has been declared in Phase 1. Both bases are recorded: UTC places all 372,960 events inside 2024-07-01..2026-06-30 (0 outside), while IST puts 192 events on 2026-07-01.
+- Rows affected: 192 of 372,960 (0.05%) at the period boundary; the basis also shifts any near-midnight daily total.
+- Why: `config/settings.yaml` declares IST as the default business timezone, but S15 requires choosing the basis that reconciles best, and that test is PLAN.md P2.06.
+- Impact: Carried as an open decision. The choice affects daily totals near midnight, the definition of the last-90-observed-days window (P1.10/P9) and the train/validation/test boundaries (S8). Nothing is filtered on a date basis until P2.06 decides.
+- Evidence: `outputs/audit/business_date_basis.csv`, `outputs/audit/date_ranges.csv`

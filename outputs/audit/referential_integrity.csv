@@ -1,0 +1,9 @@
+check_id,check,violations,denominator,pct_of_denominator,status,note
+R01,touchpoint.customer_id exists in customer.customer_id,0,357305,0.0,PASS,No orphan customer ids.
+R02,touchpoint rows with no customer_id (anonymous),15655,372960,4.1975,INFO,"Not a defect: anonymous traffic (S18) — kept in funnel and attribution, excluded from customer-level effects."
+R03,touchpoint.campaign_id exists in campaign_daily.campaign_id,0,258704,0.0,PASS,No orphan campaign ids.
+R04,each journey has at most one distinct customer_id,0,120000,0.0,PASS,A journey never spans two customers.
+R05,no journey mixes null and non-null customer_id,0,120000,0.0,PASS,A journey is wholly anonymous or wholly identified.
+R06,each session_id belongs to one journey,0,140552,0.0,PASS,Sessions are nested inside journeys.
+R07,paid-channel touchpoint agrees with its campaign's channel,0,248043,0.0,PASS,Paid rows agree perfectly; disagreements are confined to Organic/Direct (R08).
+R08,non-paid touchpoint carrying a paid campaign_id disagrees with channel,10661,10661,100.0,DISCREPANCY,"Organic/Direct events attached to a paid campaign. Use touchpoint.channel for attribution, not campaign.channel (DQ-004)."

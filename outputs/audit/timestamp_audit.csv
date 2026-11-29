@@ -1,0 +1,6 @@
+table,column,rows,nulls,parse_failures,offsets_present,parse_rule,min_utc,max_utc,distinct_values
+customer,record_updated_ts_utc,75150,0,0,"Z=75,150 | +05:30=0 | no offset=0",ISO-8601 UTC (Z),2026-05-16 23:59:00+00:00,2026-07-03 15:06:00+00:00,44356
+touchpoint,event_timestamp,372960,0,0,"Z=335,571 | +05:30=29,961 | no offset=7,428",explicit offset honoured; no offset read as IST,2024-07-01 00:54:23+00:00,2026-06-30 23:59:59+00:00,371067
+touchpoint,ingestion_ts_utc,372960,0,0,"Z=372,960 | +05:30=0 | no offset=0",ISO-8601 UTC (Z),2024-07-01 03:07:56+00:00,2026-07-01 23:49:41+00:00,371569
+campaign_daily,record_loaded_ts_utc,17205,0,0,"Z=17,205 | +05:30=0 | no offset=0",ISO-8601 UTC (Z),2024-07-02 01:00:00+00:00,2026-07-01 08:00:00+00:00,5587
+channel_region_daily,record_loaded_ts_utc,30660,0,0,"Z=30,660 | +05:30=0 | no offset=0",ISO-8601 UTC (Z),2024-07-02 03:00:00+00:00,2026-07-01 10:00:00+00:00,5818

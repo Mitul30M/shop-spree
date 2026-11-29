@@ -1,0 +1,14 @@
+check_id,table,column,rule,flagged,denominator,pct_of_denominator,note
+I01,customer,age,< 18,75,74253,0.101,Below the working age range; set to NaN in a new column in Phase 2.
+I02,customer,age,> 80,86,74253,0.1158,Above the working age range.
+I03,touchpoint,order_value_inr,<= 0,0,20380,0.0,No zero or negative order values.
+I04,touchpoint,order_value_inr,"> p99.9 (57,539 INR)",21,20380,0.103,Extreme but plausible high-value orders; list only.
+I05,touchpoint,contribution_margin_inr,< 0,2395,20380,11.7517,"Loss-making orders: discount deeper than margin. Real, keep and report (S11)."
+I06,touchpoint,contribution_margin_inr,> order_value_inr,0,20380,0.0,Margin cannot exceed order value.
+I07,touchpoint,discount_value_inr,> order_value_inr,0,20380,0.0,Discount cannot exceed order value.
+I08,touchpoint,discount_value_inr,> 90% of order_value_inr,1,20380,0.0049,Near-total discount; check against the margin guardrail.
+I09,channel_region_daily,avg_page_load_seconds,> p99.9 (4.14s),31,30660,0.1011,Slow-load tail; customer-experience guardrail.
+I10,channel_region_daily,app_crash_rate,> 0.15,7,30660,0.0228,Crash-rate tail; customer-experience guardrail.
+I11,channel_region_daily,spend_inr,> 1.05 x allocated_budget_inr,0,30660,0.0,No spend overrun against the allocated budget.
+I12,campaign_daily,actual_spend_inr,> 1.05 x planned_budget_inr,2172,17205,12.6242,Campaign-level overruns exist; max ratio 1.087.
+I13,channel_region_daily,competitor_intensity_index,> 1,30660,30660,100.0,Mixed 0-1 and 0-100 scale in one column; do not use unscaled.

@@ -1,0 +1,11 @@
+metric,value,denominator,share_pct,note
+journeys,120000,120000,100.0,One row per journey_id.
+journeys where converted_within_7d varies,0,120000,0.0,Must be 0: the flag is a journey-level outcome.
+purchase-only fields present on non-purchase rows,0,372960,0.0,Must be 0: the block is structural null elsewhere.
+journeys with 0 purchase rows,99657,120000,83.0475,Non-converting journeys.
+journeys with 1 purchase row,20306,120000,16.9217,The normal converting journey.
+journeys with 2+ purchase rows,37,120000,0.0308,The '37 journeys' the dictionary mentions; order counts must use order_id.
+journeys with no product_view,45683,120000,38.0692,No prediction point under S7 — cannot be scored (DQ-005).
+journeys with a purchase but no product_view,2036,120000,1.6967,Converting journeys with no view event.
+journeys where purchase precedes first product_view,0,18307,0.0,Outcome observed before the prediction point — must be excluded from modelling.
+journeys where purchase shares the first product_view timestamp,4,18307,0.0218,Tie at the prediction point; treat as not predictable.

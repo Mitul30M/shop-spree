@@ -1,0 +1,3 @@
+basis,first_date,last_date,rows_before_start,rows_after_end,rows_on_start_minus_1,rows_on_end_plus_1
+UTC,2024-07-01,2026-06-30,0,0,0,0
+IST,2024-07-01,2026-07-01,0,192,0,192

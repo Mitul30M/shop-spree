@@ -1,0 +1,3 @@
+reading,rows,reported_date_matches,match_pct,drift_minus_1,drift_0,drift_plus_1
+read as UTC,7428,5649,76.0501,13,5649,1764
+read as IST (+05:30),7428,7401,99.6365,15,7401,12
