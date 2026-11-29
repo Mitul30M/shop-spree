@@ -567,6 +567,14 @@ MISSINGNESS_POLICY: dict[tuple[str, str], tuple[str, str, str]] = {
 for _column in ("age", "annual_income_band", "first_order_date", "days_since_last_purchase", "age_clean"):
     MISSINGNESS_POLICY[("customer_history", _column)] = MISSINGNESS_POLICY[("customer_dim", _column)]
 
+# Derived tables carry the same anonymous-traffic null.
+for _table in ("journey", "order", "session"):
+    MISSINGNESS_POLICY[(_table, "customer_id")] = (
+        "structural",
+        "keep null",
+        "Anonymous traffic (S18): no customer row exists; kept in funnel analysis.",
+    )
+
 
 def missingness_policy(tables: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
     """Describe the meaning and treatment of every null column in the clean tables."""
@@ -602,6 +610,244 @@ def missingness_policy(tables: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values(
         ["table", "classification", "column"]
     ).reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# P2.12 — calendar dimension
+# ---------------------------------------------------------------------------
+#: How to read the source's `budget_scenario` labels. `Constrained` is this dataset's
+#: conservative-spend analogue; `Festival Surge` is the festival-period analogue.
+SCENARIO_INTERPRETATION: dict[str, str] = {
+    "Baseline": "baseline",
+    "Constrained": "conservative",
+    "Festival Surge": "festival surge",
+}
+
+
+def build_calendar(channel_region: pd.DataFrame) -> pd.DataFrame:
+    """One row per date with the scenario and disruption flags.
+
+    ``festival_period_flag`` and ``budget_scenario`` are checked to be constant across
+    all channel-region cells on a date. ``weather_disruption_flag`` is **not** constant
+    (it varies cell by cell), so the date row carries ``any_weather_disruption`` and the
+    number of disrupted cells rather than pretending to a single date-level truth.
+    """
+    frame = channel_region.copy()
+    frame["performance_date"] = pd.to_datetime(frame["performance_date"])
+
+    for column in ("festival_period_flag", "budget_scenario"):
+        varying = int((frame.groupby("performance_date")[column].nunique(dropna=False) > 1).sum())
+        if varying:
+            raise AssertionError(f"{column} varies within {varying} dates; cannot build a date row")
+
+    calendar = (
+        frame.groupby("performance_date")
+        .agg(
+            budget_scenario=("budget_scenario", "first"),
+            festival_period_flag=("festival_period_flag", "max"),
+            any_weather_disruption=("weather_disruption_flag", "max"),
+            n_weather_disrupted_cells=("weather_disruption_flag", "sum"),
+            n_channel_region_cells=("weather_disruption_flag", "size"),
+        )
+        .reset_index()
+        .rename(columns={"performance_date": "date"})
+    )
+
+    unknown = sorted(set(calendar["budget_scenario"]) - set(SCENARIO_INTERPRETATION))
+    if unknown:
+        raise KeyError(f"no interpretation recorded for budget scenarios: {unknown}")
+
+    calendar["scenario_interpretation"] = calendar["budget_scenario"].map(SCENARIO_INTERPRETATION)
+    calendar["year"] = calendar["date"].dt.year
+    calendar["month"] = calendar["date"].dt.month
+    calendar["quarter"] = calendar["date"].dt.quarter
+    calendar["is_weekend"] = calendar["date"].dt.dayofweek.isin([5, 6]).astype(int)
+
+    return calendar.sort_values("date").reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# P2.09 — journey table
+# ---------------------------------------------------------------------------
+def build_journey_table(touchpoint: pd.DataFrame, calendar: pd.DataFrame) -> pd.DataFrame:
+    """One row per ``journey_id`` (120,000 rows).
+
+    Journey-level money sums are over **orders**, and a journey with no purchase is a
+    true zero, not a missing value: it has no order, so it has no order value.
+    """
+    ordered = touchpoint.sort_values(["event_ts_utc", "touchpoint_id"], kind="mergesort")
+
+    first_event = ordered.drop_duplicates("journey_id", keep="first").set_index("journey_id")
+    last_event = ordered.drop_duplicates("journey_id", keep="last").set_index("journey_id")
+
+    grouped = ordered.groupby("journey_id")
+    aggregates = grouped.agg(
+        n_events=("touchpoint_id", "size"),
+        n_sessions=("session_id", "nunique"),
+        n_channels=("channel", "nunique"),
+        first_event_ts_utc=("event_ts_utc", "min"),
+        last_event_ts_utc=("event_ts_utc", "max"),
+        first_event_date=("business_date", "min"),
+        last_event_date=("business_date", "max"),
+        conversion_values=("converted_within_7d", "nunique"),
+    )
+    if int((aggregates["conversion_values"] > 1).sum()):
+        raise AssertionError("converted_within_7d is not constant within a journey")
+
+    aggregates["channels"] = grouped["channel"].agg(
+        lambda s: "|".join(sorted(s.unique()))
+    )
+    aggregates["converted_within_7d"] = grouped["converted_within_7d"].max()
+
+    purchases = ordered.loc[ordered["event_type"] == "purchase"]
+    order_rollup = purchases.groupby("journey_id").agg(
+        n_purchase_rows=("touchpoint_id", "size"),
+        n_orders=("order_id", "nunique"),
+        total_order_value_inr=("order_value_inr", "sum"),
+        total_discount_value_inr=("discount_value_inr", "sum"),
+        total_contribution_margin_inr=("contribution_margin_inr", "sum"),
+        any_return=("returned_within_30d", "max"),
+    )
+
+    # A payment failure is recorded on the checkout_start event, not on the purchase
+    # row, so it must be read across *all* events in the journey.
+    payment_failure = grouped["payment_failure_flag"].max()
+
+    festival_days = set(calendar.loc[calendar["festival_period_flag"] == 1, "date"])
+    ordered = ordered.assign(_festival=ordered["business_date"].isin(festival_days).astype(int))
+    festival = ordered.groupby("journey_id")["_festival"].max()
+
+    journeys = pd.DataFrame(index=aggregates.index)
+    journeys["customer_id"] = first_event["customer_id"]
+    journeys["is_anonymous"] = journeys["customer_id"].isna().astype(int)
+    journeys["region"] = first_event["region_observed"]
+    journeys["device_type"] = first_event["device_type"]
+    journeys["platform"] = first_event["platform"]
+    journeys["experiment_group"] = first_event["experiment_group"]
+    journeys["first_event_ts_utc"] = aggregates["first_event_ts_utc"]
+    journeys["last_event_ts_utc"] = aggregates["last_event_ts_utc"]
+    journeys["first_event_date"] = aggregates["first_event_date"]
+    journeys["last_event_date"] = aggregates["last_event_date"]
+    journeys["n_events"] = aggregates["n_events"]
+    journeys["n_sessions"] = aggregates["n_sessions"]
+    journeys["n_channels"] = aggregates["n_channels"]
+    journeys["channels"] = aggregates["channels"]
+    journeys["first_touch_channel"] = first_event["channel"]
+    journeys["last_touch_channel"] = last_event["channel"]
+    journeys["converted_within_7d"] = aggregates["converted_within_7d"]
+
+    # Counts and money: no purchase row means a true zero, never a missing value.
+    journeys["n_purchase_rows"] = order_rollup["n_purchase_rows"].reindex(journeys.index, fill_value=0)
+    journeys["n_orders"] = order_rollup["n_orders"].reindex(journeys.index, fill_value=0)
+    for column in (
+        "total_order_value_inr",
+        "total_discount_value_inr",
+        "total_contribution_margin_inr",
+    ):
+        journeys[column] = order_rollup[column].reindex(journeys.index, fill_value=0)
+
+    journeys["any_return"] = order_rollup["any_return"].reindex(journeys.index, fill_value=0).fillna(0).astype(int)
+    journeys["any_payment_failure"] = (
+        payment_failure.reindex(journeys.index, fill_value=0).fillna(0).astype(int)
+    )
+    journeys["festival_flag"] = festival.reindex(journeys.index, fill_value=0).astype(int)
+
+    return journeys.reset_index()
+
+
+# ---------------------------------------------------------------------------
+# P2.10 — order table
+# ---------------------------------------------------------------------------
+def build_order_table(touchpoint: pd.DataFrame) -> pd.DataFrame:
+    """One row per ``order_id`` (20,343 rows)."""
+    purchases = touchpoint.loc[touchpoint["event_type"] == "purchase"].sort_values(
+        ["event_ts_utc", "touchpoint_id"], kind="mergesort"
+    )
+    if purchases["order_id"].duplicated().any():
+        raise AssertionError("an order_id appears on more than one purchase row")
+
+    orders_in_journey = purchases.groupby("journey_id")["order_id"].transform("count")
+
+    orders = pd.DataFrame(
+        {
+            "order_id": purchases["order_id"].to_numpy(),
+            "journey_id": purchases["journey_id"].to_numpy(),
+            "customer_id": purchases["customer_id"].to_numpy(),
+            "order_ts_utc": purchases["event_ts_utc"].to_numpy(),
+            "business_date": purchases["business_date"].to_numpy(),
+            "channel": purchases["channel"].to_numpy(),
+            "region": purchases["region_observed"].to_numpy(),
+            "device_type": purchases["device_type"].to_numpy(),
+            "platform": purchases["platform"].to_numpy(),
+            "experiment_group": purchases["experiment_group"].to_numpy(),
+            "order_value_inr": purchases["order_value_inr"].to_numpy(),
+            "discount_value_inr": purchases["discount_value_inr"].to_numpy(),
+            "contribution_margin_inr": purchases["contribution_margin_inr"].to_numpy(),
+            "returned_within_30d": purchases["returned_within_30d"].to_numpy(),
+            "orders_in_journey": orders_in_journey.to_numpy(),
+        }
+    )
+    orders["is_anonymous"] = orders["customer_id"].isna().astype(int)
+    orders["is_multi_order_journey"] = (orders["orders_in_journey"] > 1).astype(int)
+    return orders.reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# P2.11 — session table
+# ---------------------------------------------------------------------------
+def build_session_table(touchpoint: pd.DataFrame, journeys: pd.DataFrame) -> pd.DataFrame:
+    """One row per ``session_id`` for session-level funnels and session CVR."""
+    ordered = touchpoint.sort_values(["event_ts_utc", "touchpoint_id"], kind="mergesort")
+
+    first_event = ordered.drop_duplicates("session_id", keep="first").set_index("session_id")
+    grouped = ordered.groupby("session_id")
+    aggregates = grouped.agg(
+        n_events=("touchpoint_id", "size"),
+        n_channels=("channel", "nunique"),
+        first_event_ts_utc=("event_ts_utc", "min"),
+        last_event_ts_utc=("event_ts_utc", "max"),
+        business_date=("business_date", "min"),
+    )
+    aggregates["channels"] = grouped["channel"].agg(lambda s: "|".join(sorted(s.unique())))
+
+    present = pd.crosstab(ordered["session_id"], ordered["event_type"]) > 0
+    for event_type in ("product_view", "add_to_cart", "checkout_start", "purchase"):
+        if event_type in present.columns:
+            aggregates[f"has_{event_type}"] = present[event_type].reindex(aggregates.index).fillna(False)
+        else:
+            aggregates[f"has_{event_type}"] = False
+
+    purchases = ordered.loc[ordered["event_type"] == "purchase"]
+    order_rollup = purchases.groupby("session_id").agg(
+        n_orders=("order_id", "nunique"),
+        order_value_inr=("order_value_inr", "sum"),
+    )
+
+    conversion = journeys.set_index("journey_id")["converted_within_7d"]
+
+    sessions = pd.DataFrame(index=aggregates.index)
+    sessions["journey_id"] = first_event["journey_id"]
+    sessions["customer_id"] = first_event["customer_id"]
+    sessions["is_anonymous"] = sessions["customer_id"].isna().astype(int)
+    sessions["business_date"] = aggregates["business_date"]
+    sessions["first_event_ts_utc"] = aggregates["first_event_ts_utc"]
+    sessions["last_event_ts_utc"] = aggregates["last_event_ts_utc"]
+    sessions["n_events"] = aggregates["n_events"]
+    sessions["n_channels"] = aggregates["n_channels"]
+    sessions["channels"] = aggregates["channels"]
+    sessions["first_event_type"] = first_event["event_type"]
+    for event_type in ("product_view", "add_to_cart", "checkout_start", "purchase"):
+        sessions[f"has_{event_type}"] = aggregates[f"has_{event_type}"].astype(int)
+    sessions["device_type"] = first_event["device_type"]
+    sessions["platform"] = first_event["platform"]
+    sessions["region"] = first_event["region_observed"]
+    sessions["n_orders"] = order_rollup["n_orders"].reindex(sessions.index, fill_value=0)
+    sessions["order_value_inr"] = order_rollup["order_value_inr"].reindex(sessions.index, fill_value=0)
+    sessions["journey_converted"] = (
+        sessions["journey_id"].map(conversion).fillna(0).astype(int)
+    )
+
+    return sessions.reset_index()
 
 
 # ---------------------------------------------------------------------------
@@ -662,6 +908,31 @@ def build_clean_tables(
         frames["channel_region_daily"], region_map, expected_rows=len(frames["channel_region_daily"])
     )
 
+    # P2.12 — calendar dimension (journeys need it for the festival flag)
+    calendar = build_calendar(channel_region)
+
+    # P2.09 / P2.10 / P2.11 — journey, order and session grains
+    journeys = build_journey_table(touchpoint, calendar)
+    orders = build_order_table(touchpoint)
+    sessions = build_session_table(touchpoint, journeys)
+
+    # Grain assertions: the derived tables must agree with the source's distinct keys.
+    expected_journeys = touchpoint["journey_id"].nunique()
+    expected_orders = touchpoint.loc[touchpoint["event_type"] == "purchase", "order_id"].nunique()
+    expected_sessions = touchpoint["session_id"].nunique()
+    expected_dates = channel_region["performance_date"].nunique()
+
+    for frame, name, expected, keys in [
+        (journeys, "journey", expected_journeys, ["journey_id"]),
+        (orders, "order", expected_orders, ["order_id"]),
+        (sessions, "session", expected_sessions, ["session_id"]),
+        (calendar, "calendar", expected_dates, ["date"]),
+    ]:
+        if len(frame) != expected:
+            raise AssertionError(f"{name}: built {len(frame)} rows, expected {expected}")
+        if frame.duplicated(keys).any():
+            raise AssertionError(f"{name}: key {keys} is not unique")
+
     counts = dedupe_counts(
         customer_in=len(frames["customer"]),
         customer_dim=len(customer_dim),
@@ -684,6 +955,10 @@ def build_clean_tables(
             "touchpoint": touchpoint,
             "campaign_day": campaign_day,
             "channel_region_daily": channel_region,
+            "journey": journeys,
+            "order": orders,
+            "session": sessions,
+            "calendar": calendar,
         }
     )
 
@@ -694,6 +969,10 @@ def build_clean_tables(
         ("touchpoint", touchpoint),
         ("campaign_day", campaign_day),
         ("channel_region_daily", channel_region),
+        ("journey", journeys),
+        ("order", orders),
+        ("session", sessions),
+        ("calendar", calendar),
     ]:
         path = destination / f"{name}.parquet"
         frame.to_parquet(path, index=False)
@@ -712,6 +991,10 @@ def build_clean_tables(
         "touchpoint": touchpoint,
         "campaign_day": campaign_day,
         "channel_region_daily": channel_region,
+        "journey": journeys,
+        "order": orders,
+        "session": sessions,
+        "calendar": calendar,
         "touchpoint_dropped": touchpoint_dropped,
         "campaign_dropped": campaign_dropped,
         "mappings": mappings,

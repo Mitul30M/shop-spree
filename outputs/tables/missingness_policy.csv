@@ -15,6 +15,9 @@ customer_history,age_clean,2,150,1.3333,structural,keep null,Derived: null when 
 customer_history,annual_income_band,1,150,0.6667,structural,keep null,Not provided at source; never imputed.
 customer_history,days_since_last_purchase,7,150,4.6667,structural,keep null,Never-purchaser: no purchase date exists.
 customer_history,first_order_date,7,150,4.6667,structural,keep null,Never-purchaser: no first order exists.
+journey,customer_id,5322,120000,4.435,structural,keep null,Anonymous traffic (S18): no customer row exists; kept in funnel analysis.
+order,customer_id,530,20343,2.6053,structural,keep null,Anonymous traffic (S18): no customer row exists; kept in funnel analysis.
+session,customer_id,6124,140552,4.3571,structural,keep null,Anonymous traffic (S18): no customer row exists; kept in funnel analysis.
 touchpoint,campaign_id,114026,372260,30.6307,structural,keep null,Organic/Direct sessions have no campaign.
 touchpoint,contribution_margin_inr,351917,372260,94.5353,structural,keep null,"Purchase-only; outcome field, never imputed (S3)."
 touchpoint,customer_id,15624,372260,4.1971,structural,keep null,"Anonymous traffic (S18): kept in funnel and attribution, excluded from customer-level effects."

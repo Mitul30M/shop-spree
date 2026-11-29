@@ -48,3 +48,7 @@ Special markers:
 2026-11-29 16:31 | P2.06 | done | evidence: outputs/audit/business_date_reconciliation.csv | business date = UTC: purchases match total_orders exactly on 30,660/30,660 cells (abs diff 0); IST misplaces 7,802 orders (DQ-014)
 2026-11-29 16:31 | P2.07 | done | evidence: outputs/audit/implausible_policy.csv, data/cleaned/customer_dim.parquet | age_clean null for 1,056 rows (896 missing + 160 out of range), age unchanged, no customer dropped (DQ-015)
 2026-11-29 16:31 | P2.08 | done | evidence: outputs/tables/missingness_policy.csv | 23 null columns classified: 20 structural, 3 error with flags, 0 fill (DQ-016)
+2026-11-29 16:47 | P2.09 | done | evidence: data/cleaned/journey.parquet | 120,000 rows, unique journey_id; money INR 97,458,099.72 conserved with order table; 3,030 payment failures read from checkout events
+2026-11-29 16:47 | P2.10 | done | evidence: data/cleaned/order.parquet | 20,343 rows, unique, all linked; 0 multi-order journeys — the Phase 1 "37" were duplicate rows (DQ-017)
+2026-11-29 16:47 | P2.11 | done | evidence: data/cleaned/session.parquet | 140,552 sessions; funnel 52.88/34.29/20.88/14.47%; session CVR 14.47% vs journey CVR 16.95%
+2026-11-29 16:47 | P2.12 | done | evidence: data/cleaned/calendar.parquet | 730 dates; festival flag identical to Festival Surge scenario; weather stored as cell-level aggregate (DQ-018)

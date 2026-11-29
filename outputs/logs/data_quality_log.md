@@ -121,3 +121,17 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Why: S3 forbids imputing outcomes and forbids zero-filling spend or attributed revenue. Phase 1 showed the missingness is concentrated and meaningful, not random: purchase-only fields (94.5% of touchpoint rows), `campaign_id` on Organic/Direct (30.6%), anonymous `customer_id` (4.2%), Paid-Search-only ad metrics (79.6% of campaign-days), test-cell-only incrementality, and never-purchaser attributes (6.0% of customers).
 - Impact: the `fill` category is empty by design — nothing in this dataset justifies imputation at the cleaning stage. `missingness_policy` raises if a null column has no recorded policy, so a new column cannot enter the clean model unclassified. Any later imputation must happen inside a train-only pipeline (S8) and must never touch an outcome field.
 - Evidence: `outputs/tables/missingness_policy.csv`, `data/cleaned/campaign_day.parquet`, `data/cleaned/channel_region_daily.parquet`
+
+### DQ-017 | Phase 2 | touchpoint | CORRECTION
+- What: The Phase 1 findings "**37 journeys with two purchase rows**" and "**234 journeys where last-touch credit sums to 2**" were artefacts of duplicated touchpoint rows, not properties of journeys. After the P2.03 dedupe, **both counts are 0**.
+- Rows affected: 37 duplicate purchase rows of 20,380 (0.18%); 234 journeys for the last-touch credit count.
+- Why: each of the 37 journeys contained the **same `touchpoint_id` and the same `order_id` twice**, differing only in `ingestion_ts_utc` — i.e. they were part of the 700 duplicates removed in P2.03. Drop the duplicate and the "second purchase" disappears.
+- Impact: `n_orders` per journey is 0 or 1 only, so one converting journey is exactly one order and the order table has **no multi-order journeys**. The dictionary claim C20 must not be repeated as evidence that some journeys contain multiple purchases. Purchase rows now equal distinct orders exactly: 20,343 = 20,343.
+- Evidence: `data/cleaned/order.parquet` (`orders_in_journey` ≡ 1), `outputs/audit/duplicate_proof.csv`
+
+### DQ-018 | Phase 2 | channel_region_daily | DISCREPANCY
+- What: `festival_period_flag` is **identical** to the `Festival Surge` `budget_scenario`: the same 104 dates, with no overlap with Baseline or Constrained. Separately, `weather_disruption_flag` is **not** a date-level fact — it varies across the 42 channel-region cells within a date.
+- Rows affected: festival 104 of 730 dates (14.2%); weather varies on 239 of 730 dates, with 0–8 of 42 cells disrupted per date.
+- Why: the two festival-related fields encode the same information twice; the weather field is a channel-region-day attribute that was never date-constant.
+- Impact: (a) **festival and scenario are perfectly confounded** — no analysis may claim to separate a "festival effect" from a "Festival Surge scenario effect", and they must not be used as independent covariates; (b) the calendar stores `any_weather_disruption` and `n_weather_disrupted_cells` as explicit aggregates, and weather must be joined at the channel-region-day grain, never at the date grain. The calendar also records `scenario_interpretation` (Constrained = "conservative" analogue, Festival Surge = "festival surge") because the source labels do not state what they mean.
+- Evidence: `data/cleaned/calendar.parquet`, `data/cleaned/channel_region_daily.parquet`
