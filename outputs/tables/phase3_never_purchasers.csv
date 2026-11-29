@@ -1,0 +1,10 @@
+metric,value,note
+customers,75000.0,deduplicated customer_dim
+never_purchasers,4478.0,lifetime_orders == 0
+never_purchaser_share_pct,5.9707,of customer_dim
+raw_snapshot_never_purchasers,4485.0,"of 75,150 raw rows; the brief's 4,485"
+lifetime_gmv_mean_all_inr,26225.32,mean including never-purchasers
+lifetime_gmv_mean_purchasers_inr,27890.57,mean over purchasers only
+gmv_mean_uplift_pct,6.3498,how much the correct average is higher
+lifetime_orders_mean_all,7.0716,including never-purchasers
+lifetime_orders_mean_purchasers,7.5206,purchasers only

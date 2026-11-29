@@ -126,6 +126,68 @@ def append_progress_line(
 
 
 # ---------------------------------------------------------------------------
+# Numbers ledger
+# ---------------------------------------------------------------------------
+LEDGER_FIELDS = ("number_id", "value", "unit", "description", "source_file", "phase", "date")
+
+
+def append_ledger_rows(
+    rows: list[dict[str, object]],
+    log_path: Path | str | None = None,
+    when: datetime | None = None,
+) -> list[str]:
+    """Append rows to ``numbers_ledger.csv``, skipping descriptions already recorded.
+
+    Returns the ids that were actually written. Idempotent by description, so re-running
+    a notebook does not duplicate the ledger, and append-only, so existing rows are never
+    rewritten (ADR-002).
+    """
+    path = Path(log_path) if log_path is not None else LOG_DIR / "numbers_ledger.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    has_content = path.exists() and path.stat().st_size > 0
+    existing_rows: list[dict[str, str]] = []
+    if has_content:
+        with path.open(newline="", encoding="utf-8") as handle:
+            existing_rows = list(csv.DictReader(handle))
+
+    seen_descriptions = {row.get("description", "") for row in existing_rows}
+    numbers = [
+        int(row["number_id"].split("-")[1])
+        for row in existing_rows
+        if row.get("number_id", "").startswith("N-") and row["number_id"].split("-")[1].isdigit()
+    ]
+    next_number = max(numbers, default=0) + 1
+
+    stamp = (when or datetime.now(LOG_TZ)).astimezone(LOG_TZ).strftime("%Y-%m-%d")
+    written: list[str] = []
+
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=LEDGER_FIELDS)
+        if not has_content:
+            writer.writeheader()
+        for row in rows:
+            description = str(row["description"])
+            if description in seen_descriptions:
+                continue
+            payload = {
+                "number_id": f"N-{next_number:04d}",
+                "value": row["value"],
+                "unit": row["unit"],
+                "description": description,
+                "source_file": row["source_file"],
+                "phase": row["phase"],
+                "date": row.get("date", stamp),
+            }
+            writer.writerow(payload)
+            written.append(payload["number_id"])
+            seen_descriptions.add(description)
+            next_number += 1
+
+    return written
+
+
+# ---------------------------------------------------------------------------
 # Row-count discipline (S1)
 # ---------------------------------------------------------------------------
 @dataclass(frozen=True)

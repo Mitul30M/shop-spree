@@ -63,3 +63,6 @@ Special markers:
 2026-11-29 17:34 | P3.05 | done | evidence: outputs/tables/phase3_behaviour_by_cut.csv | conversion 9.0%-22.3% by first touch with Wilson CIs; AOV 4,576-5,155 and margin/order 533-577 flat; anonymous 10.0% vs known 17.3%
 2026-11-29 17:34 | P3.06 | done | evidence: outputs/tables/phase3_festival.csv | festival conversion 20.33% vs 16.38% (+24.1%, CIs disjoint), AOV flat, return rate lower 8.53% vs 9.36%; festival == Festival Surge scenario
 2026-11-29 17:34 | P3.07 | done | evidence: outputs/tables/phase3_cohort_retention.csv, phase3_churn_by_acquisition.csv | 24 first-order cohorts; repeat purchase flat ~1.1%-1.3%/month with no decay; churn 16.8%-17.9% across all acquisition channels
+2026-11-29 18:29 | P3.08 | done | evidence: outputs/tables/phase3_never_purchasers.csv | 4,478 never-purchasers of 75,000 (5.97%), not the brief's 4,485 (7 duplicate snapshots); purchaser-only lifetime GMV is +6.3% higher (DQ-022)
+2026-11-29 18:29 | P3.09 | done | evidence: outputs/tables/phase3_insights.md, outputs/logs/numbers_ledger.csv | 9 insights as finding->number->so-what, generated from the tables; 25 numbers in the ledger (idempotent on re-run)
+2026-11-29 18:29 | P3.10 | done | evidence: tests/test_gate_p3.py | 25 tests pass; Gate 3 satisfied (8 cuts with full funnels, cohort view, metric tests, insights written)

@@ -166,3 +166,10 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
   - **Return-adjusted revenue** = gross revenue excluding orders with `returned_within_30d = 1` (INR 89,318,747.53; 1,875 returned orders).
   - Two orders (`ORD00007810`, `ORD00017318`) have margin above net, implying a negative cost. They are 1 in 10,000 and are kept, not corrected.
 - Evidence: `notebooks/phase-3-funnel-cohort-segments.ipynb` (money-definition cell), `data/cleaned/order.parquet`
+
+### DQ-022 | Phase 3 | customer | CORRECTION
+- What: The never-purchaser count in the deduplicated customer dimension is **4,478 of 75,000 (5.97%)**, not the 4,485 quoted in the brief and in claim C12.
+- Rows affected: 7 customers. 4,485 was counted on the 75,150-row raw snapshot; seven of those rows were duplicate snapshots of the same never-purchasing customer, so dedupe (DQ-011) reduces the count to 4,478. The share is unchanged at 5.97% because both numerator and denominator shrink together.
+- Why: the brief pairs a numerator from the 75,150-row table with the 75,000-row denominator. After dedupe only the 4,478 figure is internally consistent.
+- Impact: mean lifetime GMV must be quoted per population. Including never-purchasers gives **INR 26,225.32**; over purchasers only it is **INR 27,890.57 (+6.3%)**. Mean lifetime orders 7.07 vs 7.52. The 4,478 non-buyers are spread across all seven acquisition channels (366–845 each) and are treated as a conversion opportunity, not as missing data (S3).
+- Evidence: `outputs/tables/phase3_never_purchasers.csv`, `data/cleaned/customer_dim.parquet`

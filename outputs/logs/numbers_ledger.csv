@@ -1,1 +1,26 @@
 number_id,value,unit,description,source_file,phase,date
+N-0001,97458099.72,INR,"Gross revenue across all orders (order_value_inr, discount not netted)",outputs/tables/phase3_funnel_overall.csv,3,2026-11-29
+N-0002,75844149.41,INR,Net order value across all orders (gross less discount),data/cleaned/order.parquet,3,2026-11-29
+N-0003,11256519.76,INR,Contribution margin across all orders,data/cleaned/order.parquet,3,2026-11-29
+N-0004,22.1777,%,Discount as a share of gross order value,data/cleaned/order.parquet,3,2026-11-29
+N-0005,11.5501,%,Contribution margin as a share of gross order value,data/cleaned/order.parquet,3,2026-11-29
+N-0006,89318747.53,INR,Gross revenue excluding returned orders,data/cleaned/order.parquet,3,2026-11-29
+N-0007,1.4603,x,Blended ROAS on gross revenue,outputs/tables/phase3_channel_operating.csv,3,2026-11-29
+N-0008,0.1687,x,Blended contribution ROAS,outputs/tables/phase3_channel_operating.csv,3,2026-11-29
+N-0009,16.9525,%,"Journey conversion rate (converted journeys / 120,000)",data/cleaned/journey.parquet,3,2026-11-29
+N-0010,14.4736,%,"Event-session CVR (orders / 140,552 sessions)",data/cleaned/session.parquet,3,2026-11-29
+N-0011,0.7157,%,"Platform session CVR (orders / 2,842,556 sessions)",data/cleaned/channel_region_daily.parquet,3,2026-11-29
+N-0012,60.8882,%,True step conversion add_to_cart -> checkout_start,outputs/tables/phase3_funnel_overall.csv,3,2026-11-29
+N-0013,69.3307,%,True step conversion checkout_start -> purchase,outputs/tables/phase3_funnel_overall.csv,3,2026-11-29
+N-0014,51817,count,Journeys reaching product_view without site_search (non-monotonicity),outputs/tables/phase3_non_monotonic.csv,3,2026-11-29
+N-0015,9.0181,%,Lowest first-touch conversion rate by channel (Display),outputs/tables/phase3_behaviour_by_cut.csv,3,2026-11-29
+N-0016,22.3034,%,Highest first-touch conversion rate by channel (Direct),outputs/tables/phase3_behaviour_by_cut.csv,3,2026-11-29
+N-0017,4576-5155,INR,AOV range across first-touch channels,outputs/tables/phase3_behaviour_by_cut.csv,3,2026-11-29
+N-0018,9.9587,%,Conversion rate on anonymous journeys,outputs/tables/phase3_behaviour_by_cut.csv,3,2026-11-29
+N-0019,17.2771,%,Conversion rate on identified journeys,outputs/tables/phase3_behaviour_by_cut.csv,3,2026-11-29
+N-0020,24.1014,%,Relative conversion lift on festival days vs non-festival,outputs/tables/phase3_festival.csv,3,2026-11-29
+N-0021,1.1256,%,Mean share of a first-order cohort ordering again in month 1,outputs/tables/phase3_cohort_retention.csv,3,2026-11-29
+N-0022,1.2963,%,Mean share of a first-order cohort ordering again in month 12,outputs/tables/phase3_cohort_retention.csv,3,2026-11-29
+N-0023,16.8446-17.8743,%,Churn rate range across acquisition channels,outputs/tables/phase3_churn_by_acquisition.csv,3,2026-11-29
+N-0024,4478,count,Customers with lifetime_orders == 0 in customer_dim,outputs/tables/phase3_never_purchasers.csv,3,2026-11-29
+N-0025,5.9707,%,"Never-purchaser share of 75,000 customers",outputs/tables/phase3_never_purchasers.csv,3,2026-11-29
