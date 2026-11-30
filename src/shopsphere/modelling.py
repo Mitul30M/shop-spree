@@ -14,14 +14,23 @@ Three things are deliberately built here and nowhere else:
 
 from __future__ import annotations
 
+import json
+import time
 from typing import Any, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.compose import ColumnTransformer
+from sklearn.frozen import FrozenEstimator
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import (
+    average_precision_score,
+    brier_score_loss,
+    log_loss,
+    roc_auc_score,
+)
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -843,3 +852,768 @@ def sensitive_feature_ablation(
     out = auc_by_feature_set(augmented, sets)
     out["auc_lift"] = out["validation_auc"] - out.loc[out["feature_set"] == "allowed only", "validation_auc"].iloc[0]
     return out
+
+
+# ---------------------------------------------------------------------------
+# P7.01–P7.03 — development metrics, baselines, non-linear models, imbalance
+# ---------------------------------------------------------------------------
+#: Phase 7 development may only read these two periods. The test labels are sealed until P8.
+DEV_SPLITS: tuple[str, str] = ("train", "validation")
+
+#: Non-linear model keys named in PLAN.md P7.02.
+NONLINEAR_MODELS: tuple[str, ...] = (
+    "lightgbm",
+    "xgboost",
+    "hist_gradient_boosting",
+    "random_forest",
+)
+
+
+def development_rows(frame: pd.DataFrame, split: str) -> pd.DataFrame:
+    """Rows for one development period, refusing anything but train/validation.
+
+    This is the executable form of S8: a Phase 7 step that accidentally asks for the test
+    period fails loudly instead of leaking the future into model selection.
+    """
+    if split not in DEV_SPLITS:
+        raise ValueError(
+            f"Phase 7 development uses {DEV_SPLITS} only; got {split!r}. "
+            "The test period is sealed until Phase 8 (S8)."
+        )
+    return frame.loc[frame["split"] == split]
+
+
+def classification_metrics(y_true: Any, probabilities: Any) -> dict[str, float | int]:
+    """PR-AUC, ROC-AUC, Brier and log-loss for predicted probabilities.
+
+    PR-AUC is the primary ranking metric because the positive class is ~25%, and Brier /
+    log-loss report probability quality. A single-class sample is a reporting error for a
+    Phase 7 model, so the AUCs are returned as ``NaN`` rather than 0.
+    """
+    y = np.asarray(y_true).astype(int)
+    p = np.asarray(probabilities, dtype=float)
+    if y.shape != p.shape:
+        raise ValueError(f"shape mismatch: y {y.shape} vs probabilities {p.shape}")
+    if len(y) == 0:
+        raise ValueError("no rows to score")
+
+    result: dict[str, float | int] = {
+        "n": int(len(y)),
+        "positives": int(y.sum()),
+        "prevalence": float(y.mean()),
+    }
+    if len(np.unique(y)) < 2:
+        result["pr_auc"] = float("nan")
+        result["roc_auc"] = float("nan")
+    else:
+        result["pr_auc"] = float(average_precision_score(y, p))
+        result["roc_auc"] = float(roc_auc_score(y, p))
+    result["brier"] = float(brier_score_loss(y, p))
+    result["log_loss"] = float(log_loss(y, p, labels=[0, 1]))
+    return result
+
+
+def reliability_table(y_true: Any, probabilities: Any, *, n_bins: int = 10) -> pd.DataFrame:
+    """Observed vs predicted conversion by probability bin (calibration evidence)."""
+    y = np.asarray(y_true).astype(int)
+    p = np.asarray(probabilities, dtype=float)
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    index = np.clip(np.digitize(p, edges[1:-1], right=True), 0, n_bins - 1)
+
+    rows: list[dict[str, float | int]] = []
+    for bucket in range(n_bins):
+        mask = index == bucket
+        if not mask.any():
+            continue
+        rows.append(
+            {
+                "bin_lower": float(edges[bucket]),
+                "bin_upper": float(edges[bucket + 1]),
+                "n": int(mask.sum()),
+                "mean_predicted": float(p[mask].mean()),
+                "observed_rate": float(y[mask].mean()),
+            }
+        )
+
+    table = pd.DataFrame(rows)
+    table["abs_gap"] = (table["mean_predicted"] - table["observed_rate"]).abs()
+    table["weight"] = table["n"] / len(y)
+    return table
+
+
+def expected_calibration_error(y_true: Any, probabilities: Any, *, n_bins: int = 10) -> float:
+    """Weighted mean absolute gap between predicted and observed rates (ECE)."""
+    table = reliability_table(y_true, probabilities, n_bins=n_bins)
+    return float((table["abs_gap"] * table["weight"]).sum())
+
+
+def _fit_pipeline(
+    train: pd.DataFrame,
+    classifier: Any,
+    *,
+    features: Sequence[str] = MODEL_FEATURES,
+    min_frequency: int = 50,
+) -> Pipeline:
+    """Fit preprocessing + classifier on train rows only, with an executable guard."""
+    if train.empty:
+        raise ValueError("no train rows to fit")
+    if not set(train["split"].unique()) <= {"train"}:
+        raise AssertionError("development pipeline may only be fit on split == 'train' (S8)")
+
+    pipeline = build_model_pipeline(classifier, features=features, min_frequency=min_frequency)
+    pipeline.fit(train[list(features)], train["converted_within_7d"].astype(int))
+    return pipeline
+
+
+def _score(pipeline: Pipeline, rows: pd.DataFrame, *, features: Sequence[str] = MODEL_FEATURES) -> np.ndarray:
+    return np.asarray(pipeline.predict_proba(rows[list(features)])[:, 1], dtype=float)
+
+
+def reference_baselines(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
+    """P7.01 — prevalence baseline and logistic-regression baseline, validation only.
+
+    The prevalence baseline predicts the train conversion rate for every journey. The
+    logistic model uses the Phase 6 pipeline (median impute + scale, one-hot with rare
+    categories grouped), so preprocessing is fitted on train and applied to validation.
+    """
+    train = development_rows(frame, "train")
+    validation = development_rows(frame, "validation")
+    y_validation = validation["converted_within_7d"].astype(int)
+
+    train_prevalence = float(train["converted_within_7d"].mean())
+    prevalence_scores = np.full(len(validation), train_prevalence, dtype=float)
+
+    logistic = LogisticRegression(max_iter=2000, random_state=SEED)
+    logistic_pipeline = _fit_pipeline(train, logistic)
+    logistic_scores = _score(logistic_pipeline, validation)
+
+    rows = [
+        {
+            "model": "prevalence baseline",
+            "split": "validation",
+            **classification_metrics(y_validation, prevalence_scores),
+        },
+        {
+            "model": "logistic regression",
+            "split": "validation",
+            **classification_metrics(y_validation, logistic_scores),
+        },
+    ]
+    table = pd.DataFrame(rows)
+    table["train_prevalence"] = train_prevalence
+    curves = {
+        "prevalence baseline": prevalence_scores,
+        "logistic regression": logistic_scores,
+    }
+    return table, curves
+
+
+def make_classifier(
+    name: str,
+    *,
+    scale_pos_weight: float | None = None,
+    seed: int = SEED,
+    params: Mapping[str, Any] | None = None,
+) -> Any:
+    """Construct one non-linear classifier, optionally overriding defaults.
+
+    Defaults are the fixed P7.02 configurations; ``params`` lets P7.04's random search vary
+    them. ``random_state`` is always forced to ``seed`` so every trial is reproducible.
+    """
+    key = name.lower()
+    weighted = scale_pos_weight is not None
+    overrides = dict(params or {})
+
+    if key == "lightgbm":
+        from lightgbm import LGBMClassifier
+
+        base: dict[str, Any] = dict(
+            n_estimators=400,
+            learning_rate=0.05,
+            num_leaves=31,
+            subsample=0.8,
+            colsample_bytree=0.8,
+            min_child_samples=50,
+            reg_lambda=1.0,
+            n_jobs=-1,
+            verbosity=-1,
+        )
+        base.update(overrides)
+        base["random_state"] = seed
+        if weighted:
+            base["scale_pos_weight"] = float(scale_pos_weight)
+        return LGBMClassifier(**base)
+
+    if key == "xgboost":
+        from xgboost import XGBClassifier
+
+        base = dict(
+            n_estimators=400,
+            learning_rate=0.05,
+            max_depth=6,
+            subsample=0.8,
+            colsample_bytree=0.8,
+            reg_lambda=1.0,
+            tree_method="hist",
+            eval_metric="logloss",
+            n_jobs=-1,
+        )
+        base.update(overrides)
+        base["random_state"] = seed
+        if weighted:
+            base["scale_pos_weight"] = float(scale_pos_weight)
+        return XGBClassifier(**base)
+
+    if key in {"hist_gradient_boosting", "histgb"}:
+        from sklearn.ensemble import HistGradientBoostingClassifier
+
+        base = dict(
+            max_iter=400,
+            learning_rate=0.05,
+            max_leaf_nodes=31,
+            min_samples_leaf=50,
+            l2_regularization=1.0,
+        )
+        base.update(overrides)
+        base["random_state"] = seed
+        if weighted:
+            base["class_weight"] = "balanced"
+        return HistGradientBoostingClassifier(**base)
+
+    if key in {"random_forest", "randomforest"}:
+        from sklearn.ensemble import RandomForestClassifier
+
+        base = dict(
+            n_estimators=400,
+            min_samples_leaf=20,
+            max_features="sqrt",
+            n_jobs=-1,
+        )
+        base.update(overrides)
+        base["random_state"] = seed
+        if weighted:
+            base["class_weight"] = "balanced"
+        return RandomForestClassifier(**base)
+
+    raise ValueError(f"Unknown non-linear model {name!r}; expected one of {NONLINEAR_MODELS}")
+
+
+def nonlinear_comparison(
+    frame: pd.DataFrame,
+    *,
+    models: Sequence[str] = NONLINEAR_MODELS,
+) -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
+    """P7.02 — validation metrics for each non-linear model, trained on train only."""
+    train = development_rows(frame, "train")
+    validation = development_rows(frame, "validation")
+    y_validation = validation["converted_within_7d"].astype(int)
+
+    rows = []
+    curves: dict[str, np.ndarray] = {}
+    for name in models:
+        pipeline = _fit_pipeline(train, make_classifier(name))
+        scores = _score(pipeline, validation)
+        rows.append(
+            {
+                "model": name,
+                "split": "validation",
+                **classification_metrics(y_validation, scores),
+                "ece": expected_calibration_error(y_validation, scores),
+            }
+        )
+        curves[name] = scores
+
+    return pd.DataFrame(rows), curves
+
+
+def undersample_training(train: pd.DataFrame, *, seed: int = SEED) -> pd.DataFrame:
+    """Randomly undersample the majority class **inside the train period only**.
+
+    Returns a new frame with every train positive and an equal-sized random sample of train
+    negatives. The caller's frame is not mutated, and the function refuses any row that is
+    not in the train split.
+    """
+    if train.empty:
+        raise ValueError("no train rows to resample")
+    if not set(train["split"].unique()) <= {"train"}:
+        raise AssertionError("resampling may only touch split == 'train' (S8)")
+
+    labels = train["converted_within_7d"].astype(int)
+    positives = train.loc[labels == 1]
+    negatives = train.loc[labels == 0]
+    if positives.empty or negatives.empty:
+        raise ValueError("cannot resample a split with only one class")
+
+    n_keep = min(len(positives), len(negatives))
+    sampled_negatives = negatives.sample(n=n_keep, random_state=seed)
+    resampled = pd.concat([positives, sampled_negatives]).sample(frac=1.0, random_state=seed)
+    return resampled.reset_index(drop=True)
+
+
+def choose_imbalance_strategy(table: pd.DataFrame, *, pr_auc_tolerance: float = 0.002) -> str:
+    """Pick by PR-AUC **and** calibration without chasing noise.
+
+    Variants within ``pr_auc_tolerance`` (0.2 PR-AUC points) of the best ranking model are
+    treated as statistically indistinguishable; among those, the best-calibrated variant
+    (lowest ECE, then Brier) wins. This stops a 0.0001 PR-AUC edge from buying a large
+    probability distortion.
+    """
+    best_pr_auc = float(table["pr_auc"].max())
+    contenders = table.loc[table["pr_auc"] >= best_pr_auc - pr_auc_tolerance]
+    ranked = contenders.sort_values(["ece", "brier", "pr_auc"], ascending=[True, True, False])
+    return str(ranked.iloc[0]["strategy"])
+
+
+def imbalance_comparison(
+    frame: pd.DataFrame,
+    *,
+    model_name: str = "lightgbm",
+) -> tuple[pd.DataFrame, dict[str, np.ndarray], str]:
+    """P7.03 — compare no weighting, class weights and train-only undersampling.
+
+    All three variants are trained on the train period and scored on validation. The
+    chosen variant is selected by PR-AUC and calibration; formal calibration is P7.05, so
+    the ECE reported here is the evidence that weighting/resampling distorts probabilities.
+    """
+    train = development_rows(frame, "train")
+    validation = development_rows(frame, "validation")
+    y_train = train["converted_within_7d"].astype(int)
+    y_validation = validation["converted_within_7d"].astype(int)
+    positives = int(y_train.sum())
+    negatives = int(len(y_train) - positives)
+    scale_pos_weight = negatives / positives
+
+    variants: list[tuple[str, float | None, pd.DataFrame, str]] = [
+        ("none", None, train, "default probabilities"),
+        ("class_weight", scale_pos_weight, train, "scale_pos_weight = neg/pos"),
+        ("undersample", None, undersample_training(train), "1:1 train-only undersampling"),
+    ]
+
+    rows = []
+    curves: dict[str, np.ndarray] = {}
+    for strategy, weight, fit_rows, description in variants:
+        pipeline = _fit_pipeline(fit_rows, make_classifier(model_name, scale_pos_weight=weight))
+        scores = _score(pipeline, validation)
+        rows.append(
+            {
+                "model": model_name,
+                "strategy": strategy,
+                "description": description,
+                "train_rows": int(len(fit_rows)),
+                "train_positives": int(fit_rows["converted_within_7d"].sum()),
+                "train_negatives": int(len(fit_rows) - fit_rows["converted_within_7d"].sum()),
+                **classification_metrics(y_validation, scores),
+                "ece": expected_calibration_error(y_validation, scores),
+                "mean_predicted": float(scores.mean()),
+            }
+        )
+        curves[strategy] = scores
+
+    table = pd.DataFrame(rows)
+    chosen = choose_imbalance_strategy(table)
+    return table, curves, chosen
+
+
+# ---------------------------------------------------------------------------
+# P7.04 — time-ordered validation split and seeded random search
+# ---------------------------------------------------------------------------
+TUNING_MODELS: tuple[str, ...] = ("hist_gradient_boosting", "lightgbm", "xgboost")
+
+
+def time_ordered_validation_split(
+    validation: pd.DataFrame, *, fraction: float = 0.5
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Split validation into an earlier tuning half and a later holdout half.
+
+    The split is chronological (``prediction_ts``, tie-broken by ``journey_id``) so the
+    holdout is genuinely later validation. Both halves must contain both classes.
+    """
+    if not 0.0 < fraction < 1.0:
+        raise ValueError("fraction must be strictly between 0 and 1")
+    if validation.empty:
+        raise ValueError("no validation rows to split")
+    if not set(validation["split"].unique()) <= {"validation"}:
+        raise AssertionError("time-ordered split expects validation rows only")
+
+    ordered = validation.sort_values(
+        ["prediction_ts", "journey_id"], kind="mergesort"
+    ).reset_index(drop=True)
+    cut = int(len(ordered) * fraction)
+    early = ordered.iloc[:cut].copy()
+    late = ordered.iloc[cut:].copy()
+
+    if early.empty or late.empty:
+        raise ValueError("split produced an empty half")
+    if early["converted_within_7d"].nunique() < 2 or late["converted_within_7d"].nunique() < 2:
+        raise ValueError("each half must contain both classes")
+    if set(early["journey_id"]).intersection(late["journey_id"]):
+        raise AssertionError("split halves overlap by journey_id")
+    if len(early) + len(late) != len(validation):
+        raise AssertionError("split does not cover every validation row")
+    if early["prediction_ts"].max() > late["prediction_ts"].min():
+        raise AssertionError("split is not time-ordered")
+
+    return early.reset_index(drop=True), late.reset_index(drop=True)
+
+
+def sample_hyperparameters(model_name: str, rng: np.random.Generator) -> dict[str, Any]:
+    """Draw one point from a deliberately small random-search space."""
+    key = model_name.lower()
+    if key == "lightgbm":
+        return {
+            "n_estimators": int(rng.choice([200, 300, 400, 500])),
+            "learning_rate": float(rng.choice([0.02, 0.03, 0.05, 0.08])),
+            "num_leaves": int(rng.choice([15, 31, 63])),
+            "min_child_samples": int(rng.choice([20, 50, 100])),
+            "subsample": float(rng.choice([0.7, 0.8, 0.9])),
+            "colsample_bytree": float(rng.choice([0.6, 0.8, 1.0])),
+            "reg_lambda": float(rng.choice([0.0, 1.0, 5.0])),
+        }
+    if key == "xgboost":
+        return {
+            "n_estimators": int(rng.choice([200, 300, 400, 500])),
+            "learning_rate": float(rng.choice([0.02, 0.03, 0.05, 0.08])),
+            "max_depth": int(rng.choice([3, 4, 6, 8])),
+            "min_child_weight": int(rng.choice([1, 5, 10])),
+            "subsample": float(rng.choice([0.7, 0.8, 0.9])),
+            "colsample_bytree": float(rng.choice([0.6, 0.8, 1.0])),
+            "reg_lambda": float(rng.choice([0.0, 1.0, 5.0])),
+        }
+    if key in {"hist_gradient_boosting", "histgb"}:
+        return {
+            "max_iter": int(rng.choice([200, 300, 400, 500])),
+            "learning_rate": float(rng.choice([0.02, 0.03, 0.05, 0.08])),
+            "max_leaf_nodes": int(rng.choice([15, 31, 63])),
+            "min_samples_leaf": int(rng.choice([20, 50, 100])),
+            "l2_regularization": float(rng.choice([0.0, 1.0, 5.0])),
+        }
+    raise ValueError(f"Cannot sample hyper-parameters for {model_name!r}")
+
+
+def tune_on_validation(
+    frame: pd.DataFrame,
+    *,
+    models: Sequence[str] = TUNING_MODELS,
+    n_trials: int = 10,
+    seed: int = SEED,
+    val_fraction: float = 0.5,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """P7.04 — seeded random search on the earlier validation half only.
+
+    Every trial is fitted on train and scored on ``val_tune``. The later validation half is
+    recorded in the best-config payload but is **never** used by the search. Logistic
+    regression is included as an untuned benchmark so a tuned model that fails to beat it is
+    visible in the log.
+    """
+    if n_trials < 1:
+        raise ValueError("n_trials must be at least 1")
+    train = development_rows(frame, "train")
+    validation = development_rows(frame, "validation")
+    val_tune, val_holdout = time_ordered_validation_split(validation, fraction=val_fraction)
+    y_tune = val_tune["converted_within_7d"].astype(int)
+    rng = np.random.default_rng(seed)
+
+    rows: list[dict[str, Any]] = []
+
+    started = time.perf_counter()
+    logistic_pipeline = _fit_pipeline(train, LogisticRegression(max_iter=2000, random_state=seed))
+    logistic_scores = _score(logistic_pipeline, val_tune)
+    rows.append(
+        {
+            "trial": 0,
+            "model": "logistic_benchmark",
+            "params": json.dumps({}, sort_keys=True),
+            "is_benchmark": True,
+            **classification_metrics(y_tune, logistic_scores),
+            "ece": expected_calibration_error(y_tune, logistic_scores),
+            "fit_seconds": round(time.perf_counter() - started, 3),
+        }
+    )
+
+    trial = 0
+    for model_name in models:
+        for _ in range(n_trials):
+            trial += 1
+            params = sample_hyperparameters(model_name, rng)
+            started = time.perf_counter()
+            pipeline = _fit_pipeline(
+                train, make_classifier(model_name, seed=seed, params=params)
+            )
+            scores = _score(pipeline, val_tune)
+            rows.append(
+                {
+                    "trial": trial,
+                    "model": model_name,
+                    "params": json.dumps(params, sort_keys=True),
+                    "is_benchmark": False,
+                    **classification_metrics(y_tune, scores),
+                    "ece": expected_calibration_error(y_tune, scores),
+                    "fit_seconds": round(time.perf_counter() - started, 3),
+                }
+            )
+
+    log = pd.DataFrame(rows)
+    ranked = log.sort_values(["pr_auc", "brier", "log_loss"], ascending=[False, True, True])
+    winner = ranked.iloc[0]
+    best = {
+        "model": str(winner["model"]),
+        "params": json.loads(winner["params"]),
+        "selection_metric": "val_tune PR-AUC (tie-break: Brier, log-loss)",
+        "val_tune": {
+            "n": int(winner["n"]),
+            "positives": int(winner["positives"]),
+            "prevalence": float(winner["prevalence"]),
+            "pr_auc": float(winner["pr_auc"]),
+            "roc_auc": float(winner["roc_auc"]),
+            "brier": float(winner["brier"]),
+            "log_loss": float(winner["log_loss"]),
+            "ece": float(winner["ece"]),
+        },
+        "val_tune_window": [
+            val_tune["prediction_ts"].min().isoformat(),
+            val_tune["prediction_ts"].max().isoformat(),
+        ],
+        "val_holdout_window": [
+            val_holdout["prediction_ts"].min().isoformat(),
+            val_holdout["prediction_ts"].max().isoformat(),
+        ],
+        "val_tune_rows": int(len(val_tune)),
+        "val_holdout_rows": int(len(val_holdout)),
+        "seed": seed,
+        "models_tuned": list(models),
+        "n_trials_per_model": n_trials,
+    }
+    return log, best
+
+
+def build_selected_classifier(config: Mapping[str, Any], *, seed: int = SEED) -> Any:
+    """Instantiate the classifier chosen by :func:`tune_on_validation`."""
+    model = str(config["model"])
+    if model in {"logistic", "logistic_benchmark", "logistic regression"}:
+        return LogisticRegression(max_iter=2000, random_state=seed)
+    return make_classifier(model, seed=seed, params=config.get("params") or {})
+
+
+def fit_selected(
+    frame: pd.DataFrame, config: Mapping[str, Any], *, seed: int = SEED
+) -> Pipeline:
+    """Fit the selected configuration on train only."""
+    train = development_rows(frame, "train")
+    return _fit_pipeline(train, build_selected_classifier(config, seed=seed))
+
+
+# ---------------------------------------------------------------------------
+# P7.05 — calibration on the tuning half, evaluation on the later half
+# ---------------------------------------------------------------------------
+CALIBRATION_METHODS: tuple[str, str] = ("isotonic", "sigmoid")
+
+
+def fit_calibrator(
+    pipeline: Pipeline,
+    calibration_rows: pd.DataFrame,
+    *,
+    method: str,
+    features: Sequence[str] = MODEL_FEATURES,
+) -> CalibratedClassifierCV:
+    """Fit isotonic or Platt scaling on already-fitted model predictions."""
+    if method not in CALIBRATION_METHODS:
+        raise ValueError(f"Unknown calibration method {method!r}; expected {CALIBRATION_METHODS}")
+    calibrator = CalibratedClassifierCV(FrozenEstimator(pipeline), method=method, cv=None)
+    calibrator.fit(
+        calibration_rows[list(features)],
+        calibration_rows["converted_within_7d"].astype(int),
+    )
+    return calibrator
+
+
+def calibration_comparison(
+    pipeline: Pipeline,
+    val_fit: pd.DataFrame,
+    val_eval: pd.DataFrame,
+    *,
+    methods: Sequence[str] = CALIBRATION_METHODS,
+    features: Sequence[str] = MODEL_FEATURES,
+) -> tuple[pd.DataFrame, dict[str, np.ndarray], str, np.ndarray]:
+    """P7.05 — fit calibrators on ``val_fit``, evaluate before/after on ``val_eval``.
+
+    Returns the comparison table, calibrated probabilities by method, the chosen method and
+    the raw holdout probabilities. Selection is by holdout Brier, then ECE.
+    """
+    for label, rows in (("val_fit", val_fit), ("val_eval", val_eval)):
+        if rows.empty:
+            raise ValueError(f"{label} is empty")
+        if not set(rows["split"].unique()) <= {"validation"}:
+            raise AssertionError(f"{label} must contain validation rows only")
+
+    y_eval = val_eval["converted_within_7d"].astype(int)
+    raw_eval = _score(pipeline, val_eval, features=features)
+    before = classification_metrics(y_eval, raw_eval)
+
+    rows = []
+    curves: dict[str, np.ndarray] = {}
+    for method in methods:
+        calibrator = fit_calibrator(pipeline, val_fit, method=method, features=features)
+        calibrated = np.asarray(
+            calibrator.predict_proba(val_eval[list(features)])[:, 1], dtype=float
+        )
+        after = classification_metrics(y_eval, calibrated)
+        rows.append(
+            {
+                "method": method,
+                "n": int(len(y_eval)),
+                "positives": int(y_eval.sum()),
+                "prevalence": float(y_eval.mean()),
+                "brier_before": float(before["brier"]),
+                "brier_after": float(after["brier"]),
+                "log_loss_before": float(before["log_loss"]),
+                "log_loss_after": float(after["log_loss"]),
+                "ece_before": expected_calibration_error(y_eval, raw_eval),
+                "ece_after": expected_calibration_error(y_eval, calibrated),
+                "mean_predicted_before": float(raw_eval.mean()),
+                "mean_predicted_after": float(calibrated.mean()),
+                "observed_rate": float(y_eval.mean()),
+            }
+        )
+        curves[method] = calibrated
+
+    table = pd.DataFrame(rows)
+    chosen = str(
+        table.sort_values(["brier_after", "ece_after"], ascending=[True, True]).iloc[0]["method"]
+    )
+    return table, curves, chosen, raw_eval
+
+
+# ---------------------------------------------------------------------------
+# P7.06 — business-cost threshold on calibrated validation probabilities
+# ---------------------------------------------------------------------------
+def cost_curve(
+    y_true: Any,
+    probabilities: Any,
+    *,
+    cost_action_inr: float,
+    incremental_margin_inr: float,
+    n_thresholds: int = 201,
+) -> tuple[pd.DataFrame, dict[str, float | int]]:
+    """Expected INR cost of a targeting rule over probability thresholds.
+
+    Cost is measured against "no intervention":
+    ``cost = cost_action * intervened + incremental_margin * missed_positives``.
+    The incremental margin is what a would-be-buyer contributes **because of** the
+    intervention. Costs are in INR; lower is better.
+    """
+    y = np.asarray(y_true).astype(int)
+    p = np.asarray(probabilities, dtype=float)
+    if y.shape != p.shape:
+        raise ValueError(f"shape mismatch: y {y.shape} vs probabilities {p.shape}")
+    if len(y) == 0:
+        raise ValueError("no rows to evaluate")
+    if cost_action_inr < 0:
+        raise ValueError("cost_action_inr must be non-negative")
+    if incremental_margin_inr <= 0:
+        raise ValueError("incremental_margin_inr must be positive")
+
+    positives = int(y.sum())
+    negatives = int(len(y) - positives)
+    cost_none = incremental_margin_inr * positives
+    cost_all = cost_action_inr * len(y)
+    theoretical = cost_action_inr / (cost_action_inr + incremental_margin_inr)
+
+    grid = np.unique(
+        np.concatenate(([0.0, 1.0, theoretical], np.linspace(0.0, 1.0, n_thresholds)))
+    )
+    rows = []
+    for threshold in grid:
+        intervened = p >= threshold
+        tp = int(np.sum(intervened & (y == 1)))
+        fp = int(np.sum(intervened & (y == 0)))
+        fn = positives - tp
+        tn = negatives - fp
+        cost = cost_action_inr * (tp + fp) + incremental_margin_inr * fn
+        rows.append(
+            {
+                "threshold": float(threshold),
+                "intervened": int(tp + fp),
+                "true_positives": tp,
+                "false_positives": fp,
+                "false_negatives": fn,
+                "true_negatives": tn,
+                "intervene_rate": float((tp + fp) / len(y)),
+                "precision": float(tp / (tp + fp)) if (tp + fp) else 0.0,
+                "recall": float(tp / positives) if positives else 0.0,
+                "cost_inr": float(cost),
+                "savings_vs_none_inr": float(cost_none - cost),
+                "savings_vs_all_inr": float(cost_all - cost),
+            }
+        )
+
+    table = pd.DataFrame(rows)
+    min_cost = float(table["cost_inr"].min())
+    contenders = table.loc[np.isclose(table["cost_inr"], min_cost, atol=1e-9)]
+    best = contenders.iloc[int((contenders["threshold"] - theoretical).abs().argmin())]
+    summary: dict[str, float | int] = {
+        "n": int(len(y)),
+        "positives": positives,
+        "prevalence": float(y.mean()),
+        "cost_action_inr": float(cost_action_inr),
+        "incremental_margin_inr": float(incremental_margin_inr),
+        "theoretical_threshold": float(theoretical),
+        "threshold": float(best["threshold"]),
+        "intervened": int(best["intervened"]),
+        "intervene_rate": float(best["intervene_rate"]),
+        "precision": float(best["precision"]),
+        "recall": float(best["recall"]),
+        "cost_at_threshold_inr": float(best["cost_inr"]),
+        "cost_none_inr": float(cost_none),
+        "cost_all_inr": float(cost_all),
+        "savings_vs_none_inr": float(cost_none - best["cost_inr"]),
+        "savings_vs_all_inr": float(cost_all - best["cost_inr"]),
+    }
+    return table, summary
+
+
+def threshold_sensitivity(
+    y_true: Any,
+    probabilities: Any,
+    *,
+    avg_margin_inr: float,
+    taus: Sequence[float] = (0.025, 0.05, 0.10),
+    cost_actions_inr: Sequence[float] = (25.0, 50.0, 100.0, 250.0, 1000.0),
+    base_tau: float = 0.05,
+    base_cost_action_inr: float = 50.0,
+) -> pd.DataFrame:
+    """Sensitivity of the chosen threshold to the incremental effect and action cost."""
+    if avg_margin_inr <= 0:
+        raise ValueError("avg_margin_inr must be positive")
+    rows = []
+    for tau in taus:
+        incremental = avg_margin_inr * tau
+        for action in cost_actions_inr:
+            _, summary = cost_curve(
+                y_true,
+                probabilities,
+                cost_action_inr=action,
+                incremental_margin_inr=incremental,
+            )
+            rows.append(
+                {
+                    "assumed_incremental_effect": float(tau),
+                    "cost_action_inr": float(action),
+                    "avg_margin_inr": float(avg_margin_inr),
+                    "incremental_margin_inr": float(incremental),
+                    "cost_ratio": float(action / incremental),
+                    "theoretical_threshold": summary["theoretical_threshold"],
+                    "threshold": summary["threshold"],
+                    "intervene_rate": summary["intervene_rate"],
+                    "precision": summary["precision"],
+                    "recall": summary["recall"],
+                    "cost_at_threshold_inr": summary["cost_at_threshold_inr"],
+                    "cost_none_inr": summary["cost_none_inr"],
+                    "cost_all_inr": summary["cost_all_inr"],
+                    "savings_vs_none_inr": summary["savings_vs_none_inr"],
+                    "savings_vs_all_inr": summary["savings_vs_all_inr"],
+                    "is_base": bool(
+                        np.isclose(tau, base_tau) and np.isclose(action, base_cost_action_inr)
+                    ),
+                }
+            )
+    return pd.DataFrame(rows)
