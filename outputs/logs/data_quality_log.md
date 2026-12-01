@@ -259,3 +259,24 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
   - Phase 8 must report **new vs returning customers separately**. A blended AUC hides the difference between a model that generalises and a model that recognises.
   - The test score must not be described as out-of-sample performance without that split. The honest phrasing is "performance on a held-out period in which 55% of customers were already known".
 - Evidence: `outputs/tables/phase6_repeat_customers.csv`, `phase6_auc_ci.csv`
+
+### DQ-032 | Phase 7 | journey | DECISION
+- What: P7.01 baseline specification. The **prevalence baseline** predicts the train conversion rate (24.78%) for every validation journey. The **logistic regression** reuses the Phase 6 pipeline (median impute + scale numerics; constant impute + one-hot with `min_frequency=50` for categoricals), fitted on train only.
+- Rows affected: 55,955 train rows used to fit; 9,083 validation rows scored (2,230 positives, 24.55%).
+- Why: Establish a floor and an honest linear benchmark before adding non-linearity. Validation contributes only labels for scoring; no baseline statistic is fitted on validation.
+- Impact: prevalence baseline PR-AUC 0.2455, ROC-AUC 0.5000, Brier 0.1852. Logistic PR-AUC 0.9009, ROC-AUC 0.9241, Brier 0.0481. The logistic AUC matches the Phase 6 allowed-feature ablation (0.9241), so this is not a new leak. The headline is still inflated by the synthetic structural artefact (DQ-029): the defensible signal remains the no-structural-feature figure of 0.7589 and must travel into the model card.
+- Evidence: `outputs/tables/phase7_baselines.csv`, `notebooks/phase-7-modelling.ipynb`
+
+### DQ-033 | Phase 7 | journey | ASSUMPTION
+- What: P7.02 uses one fixed, untuned configuration per family, all with seed 42: 400 trees and learning rate 0.05; LightGBM `num_leaves=31`, `min_child_samples=50`; XGBoost `max_depth=6`; HistGradientBoosting `max_leaf_nodes=31`, `min_samples_leaf=50`; Random Forest `min_samples_leaf=20`, `max_features="sqrt"`.
+- Rows affected: 55,955 train rows per model; 9,083 validation rows scored; 4 model families.
+- Why: P7.02 answers only "is non-linearity worth exploring?"; tuning is P7.04. Holding hyper-parameters constant isolates the family effect. No early stopping on validation, because that would fit on validation.
+- Impact: HistGradientBoosting PR-AUC 0.8993 / ROC-AUC 0.9211 (best non-linear), LightGBM 0.8974 / 0.9199, Random Forest 0.8955 / 0.9171, XGBoost 0.8948 / 0.9175. None beats logistic (PR-AUC 0.9009, ROC-AUC 0.9241) at default settings. Random Forest is poorly calibrated (ECE 0.0584). P7.04 should tune HistGradientBoosting and LightGBM, keeping logistic as the benchmark.
+- Evidence: `outputs/tables/phase7_nonlinear.csv`, `visualizations/phase7_model_comparison.png`
+
+### DQ-034 | Phase 7 | journey | DECISION
+- What: P7.03 imbalance comparison on LightGBM: (i) none, (ii) `scale_pos_weight = negatives/positives` (≈3.033), (iii) 1:1 random undersampling **inside train only**. Decision rule: treat PR-AUC differences below **0.002** as noise, then choose the best-calibrated variant (lowest ECE, then Brier).
+- Rows affected: 55,955 train rows (13,867 positives, 42,088 negatives); undersampling keeps 27,734 rows (all positives plus an equal number of negatives); 9,083 validation rows are never resampled.
+- Why: Class weighting and undersampling change the effective prior. They can raise recall at a fixed threshold while inflating predicted probabilities, so ranking and calibration must be read together. The 0.002 tolerance prevents a negligible PR-AUC edge from justifying a large probability distortion.
+- Impact: PR-AUC none 0.8974 / class_weight 0.8975 / undersample 0.8963. Mean predicted probability 0.2475 / 0.3198 / 0.3386 against an observed validation rate of 0.2455. ECE 0.0073 / 0.0744 / 0.0933. **Chosen strategy: none.** Reweighting and undersampling are rejected for this dataset: no meaningful ranking lift, clear calibration cost, and undersampling discards half the train rows. If more recall is needed, move the calibrated threshold (P7.06) rather than reweighting. Calibration remains mandatory (P7.05).
+- Evidence: `outputs/tables/phase7_imbalance.csv`, `visualizations/phase7_imbalance_calibration.png`, `tests/test_training.py`
