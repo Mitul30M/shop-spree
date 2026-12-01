@@ -8,11 +8,11 @@ Phase 1-10 artefact; nothing is typed by hand.
 | # | Deliverable | Path | Size |
 |---|---|---|---|
 | A | Clean data and analysis notebooks | `notebooks/` | — (notebooks) |
-| B | Analysis report | `outputs/deliverables/ShopSphere_Report.pdf` | 1,263 KB |
+| B | Analysis report | `outputs/deliverables/ShopSphere_Report.pdf` | 1,265 KB |
 | C | Executive deck | `outputs/deliverables/ShopSphere_Deck.pptx` | 41 KB |
 | D | Predictions table and threshold | `outputs/deliverables/ShopSphere_Predictions.csv` | 1,264 KB |
 | E | Model card | `outputs/deliverables/ShopSphere_Model_Card.md` | 6 KB |
-| F | Data-quality log | `outputs/deliverables/ShopSphere_Data_Quality_Log.md` | 119 KB |
+| F | Data-quality log | `outputs/deliverables/ShopSphere_Data_Quality_Log.md` | 121 KB |
 
 ## Size checks against the brief
 
@@ -22,7 +22,7 @@ Phase 1-10 artefact; nothing is typed by hand.
 | Executive deck | 8 | 6 to 8 slides | True |
 | Model card | 113 | <= 130 lines | True |
 
-The report's main body ends on page 9 and the appendix begins on page 10, out of 29 pages in total.
+The report's main body ends on page 9 and the appendix begins on page 10, out of 30 pages in total.
 
 ## Numbers ledger coverage
 
