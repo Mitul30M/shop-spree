@@ -1,0 +1,4 @@
+rule,spend_inr,difference_vs_declared_inr,difference_vs_declared_pct
+"finance mart, cross-filled from campaign for incomplete channel-days (DECLARED)",6454094.51,0.0,0.0
+"finance mart, missing cells left missing (no fill)",6438173.3,-15921.209999999963,-0.0024668386828441352
+campaign ledger only,6397040.010000001,-57054.49999999907,-0.00884004718424848

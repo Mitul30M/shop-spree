@@ -83,3 +83,28 @@ N-0081,0.7607,share,SHAP attribution share of n_events_so_far on test (P8.05),ou
 N-0082,3.2345,PSI,PSI of tenure_days between train and test (P8.02),outputs/tables/phase8_psi.csv,8,2026-12-01
 N-0083,0.0133,ROC-AUC,Validation-to-test ROC-AUC drift of the frozen model (P8.02),outputs/tables/phase8_drift.csv,8,2026-12-01
 N-0084,0.5536,share,Share of test customers seen in train or validation (P8.04),outputs/tables/phase8_subgroups.csv,8,2026-12-01
+N-0085,6454094.51,INR,Total paid spend_inr of record for the last-90-day window 2026-04-02 to 2026-06-30 (P9.01/P9.02),outputs/tables/phase9_channel_shares.csv,9,2026-12-01
+N-0086,0.4576,share,Paid Search share of paid spend_inr in the window (P9.01),outputs/tables/phase9_channel_shares.csv,9,2026-12-01
+N-0087,0.2593,share,Paid Social share of paid spend_inr in the window (P9.01),outputs/tables/phase9_channel_shares.csv,9,2026-12-01
+N-0088,0.1607,share,Affiliate share of paid spend_inr in the window (P9.01),outputs/tables/phase9_channel_shares.csv,9,2026-12-01
+N-0089,0.0771,share,Display share of paid spend_inr in the window (P9.01),outputs/tables/phase9_channel_shares.csv,9,2026-12-01
+N-0090,0.0454,share,"Email share of paid spend_inr in the window, below the 8% floor (P9.01)",outputs/tables/phase9_channel_shares.csv,9,2026-12-01
+N-0091,6438173.3,INR,Raw finance-mart spend_inr for the window before cross-filling the 12 null cells (P9.02),outputs/tables/phase9_spend_reconciliation.csv,9,2026-12-01
+N-0092,6397040.01,INR,"Campaign-ledger actual_spend_inr for the window, 0.64% below the finance mart (P9.02)",outputs/tables/phase9_spend_reconciliation.csv,9,2026-12-01
+N-0093,15921.21,INR,Spend_inr recovered by cross-filling 12 incomplete channel-days from the campaign ledger (P9.02),outputs/tables/phase9_spend_sensitivity.csv,9,2026-12-01
+N-0094,121,days,Channel-days where the finance mart and campaign ledger agree on spend_inr within 1% (P9.02),outputs/tables/phase9_spend_reconciliation.csv,9,2026-12-01
+N-0095,0.7743,share,"Sum of S10 lower bounds, the share that must be placed above the floors (P9.03)",outputs/tables/phase9_budget_bounds.csv,9,2026-12-01
+N-0096,1.321,share,"Sum of S10 upper bounds, confirming the constraint system is feasible (P9.03)",outputs/tables/phase9_budget_bounds.csv,9,2026-12-01
+N-0097,4997275.4,INR,Total spend_inr committed by the 8% and relative floors before any optimisation (P9.03),outputs/tables/phase9_budget_bounds.csv,9,2026-12-01
+N-0098,8525979.16,INR,"Total spend_inr absorbable by the S10 upper bounds, 1.32x the budget (P9.03)",outputs/tables/phase9_budget_bounds.csv,9,2026-12-01
+N-0099,223503.51,INR,Spend_inr Email must gain when the 8% floor overrides its 4.54% share (P9.03/DQ-054),outputs/tables/phase9_budget_bounds.csv,9,2026-12-01
+N-0100,0.1115,ROAS,"Portfolio return-adjusted contribution ROAS for the window, credited margin over spend_inr (P9.04)",outputs/tables/phase9_objectives.csv,9,2026-12-01
+N-0101,0.4689,ROAS,"Email credited return-adjusted contribution ROAS, the highest paid channel (P9.05)",outputs/tables/phase9_objectives.csv,9,2026-12-01
+N-0102,0.089,ROAS,"Affiliate credited return-adjusted contribution ROAS, the lowest paid channel (P9.05)",outputs/tables/phase9_objectives.csv,9,2026-12-01
+N-0103,1.8443,elasticity,"Free log-log elasticity for Email on the weekly panel, above 1 (P9.06/DQ-055)",outputs/tables/phase9_response_curves.csv,9,2026-12-01
+N-0104,0.9908,elasticity,"Free log-log elasticity for Paid Search on the weekly panel, the only channel below 1 (P9.06/DQ-055)",outputs/tables/phase9_response_curves.csv,9,2026-12-01
+N-0105,0.85,elasticity,"Declared planning elasticity applied to all five channels, the ceiling binding everywhere (P9.06/DQ-056)",outputs/tables/phase9_response_curves.csv,9,2026-12-01
+N-0106,0.1202,R-squared,"Lowest curve fit R-squared, Display weekly log-log (P9.06)",outputs/tables/phase9_response_curves.csv,9,2026-12-01
+N-0107,1.1778,ratio,"Highest holdout predicted-over-observed ratio for the curve level, Email (P9.07)",outputs/tables/phase9_curve_holdout.csv,9,2026-12-01
+N-0108,-0.1374,Spearman,"Display holdout rank correlation, the only negative one (P9.07/DQ-059)",outputs/tables/phase9_curve_holdout.csv,9,2026-12-01
+N-0109,1,channel,Number of channels whose S10 band fails to sit inside the observed spend range; all five pass (P9.07),outputs/tables/phase9_curve_support.csv,9,2026-12-01
