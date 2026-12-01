@@ -134,3 +134,21 @@ N-0132,0.1191,share,"Uplift with the declared elasticity pinned at 0.95, the hig
 N-0133,85049.41,INR,"Email contribution to the modelled uplift, 116% of the total because the other four give money back (P9.12)",outputs/tables/phase9_uplift_decomposition.csv,9,2026-12-01
 N-0134,17256.23,INR,"Display contribution to the modelled uplift, the only other gainer, stopped by its upper band (P9.12)",outputs/tables/phase9_uplift_decomposition.csv,9,2026-12-01
 N-0135,13,checks,"Gate 9 checks recomposed in the notebook from the saved tables, all passing (P9.13)",outputs/tables/phase9_gate_checks.csv,9,2026-12-01
+N-0136,73543.24,INR,Budget recommendation impact per quarter at the deterministic solve (P10.03),outputs/tables/phase10_recommendations.csv,10,2026-12-01
+N-0137,49031.7,INR,"Low end of the budget recommendation's per-quarter impact, 5th percentile of paired draws (P10.03)",outputs/tables/phase10_recommendations.csv,10,2026-12-01
+N-0138,98318.34,INR,"High end of the budget recommendation's per-quarter impact, 95th percentile of paired draws (P10.03)",outputs/tables/phase10_recommendations.csv,10,2026-12-01
+N-0139,59740.0,INR,"Personalisation recommendation impact per quarter at midpoint, content arm (P10.03)",outputs/tables/phase10_recommendations.csv,10,2026-12-01
+N-0140,4354.0,INR,"Low end of the personalisation impact per quarter, bootstrap interval converted to rupees (P10.03)",outputs/tables/phase10_recommendations.csv,10,2026-12-01
+N-0141,119845.0,INR,High end of the personalisation impact per quarter (P10.03),outputs/tables/phase10_recommendations.csv,10,2026-12-01
+N-0142,618299.0,INR,"Extra discount the discount-led offer releases per quarter, excluded from the margin range (P10.03/DQ-075)",outputs/tables/phase10_impact_bases.csv,10,2026-12-01
+N-0143,2055710.0,INR,"Revenue platforms report that finance cannot find, per quarter; a reporting figure, not margin (P10.03)",outputs/tables/phase10_impact_bases.csv,10,2026-12-01
+N-0144,0.585,share,"Platform conversion over-claim against paid-channel journey orders, the case for the measurement recommendation (P10.03)",outputs/tables/phase10_impact_bases.csv,10,2026-12-01
+N-0145,6728.0,customers,Consenting customers per quarter used to scale the personalisation effect (P10.03/DQ-075),outputs/tables/phase10_impact_bases.csv,10,2026-12-01
+N-0146,62422.0,score,"Composite score of the budget recommendation, the highest of the eight candidates (P10.02)",outputs/tables/phase10_candidate_scorecard.csv,10,2026-12-01
+N-0147,48959.0,score,"Composite score of the measurement recommendation, forced in by P10.04 (P10.02)",outputs/tables/phase10_candidate_scorecard.csv,10,2026-12-01
+N-0148,23896.0,score,Composite score of the personalisation recommendation (P10.02),outputs/tables/phase10_candidate_scorecard.csv,10,2026-12-01
+N-0149,21449.0,INR,"Impact of the highest-scoring rejected candidate, single spend ledger governance (P10.02)",outputs/tables/phase10_candidate_scorecard.csv,10,2026-12-01
+N-0150,7,checks,"Consistency checks against S10, S11, S12, P10.04 and the limitations, all passing (P10.04)",outputs/tables/phase10_consistency_checks.csv,10,2026-12-01
+N-0151,193,lines,Length of the generated recommendations document (P10.06),outputs/tables/phase10_language_audit.csv,10,2026-12-01
+N-0152,0,occurrences,Banned causal phrases in the recommendations document after the S6 audit (P10.05),outputs/tables/phase10_language_audit.csv,10,2026-12-01
+N-0153,3,occurrences,"Required qualifier phrases in the recommendations document, satisfying the S6 audit (P10.05)",outputs/tables/phase10_language_audit.csv,10,2026-12-01

@@ -1,0 +1,8 @@
+check,value,requirement,passed
+"S12: exactly three recommendations, ranked 1 to 3",3,3,True
+P10.03: every required field is populated,0,0 blank fields,True
+S10: the budget recommendation is a feasible allocation,6454094.509999999,"6,454,094.51 fixed, all shares in band and above the floor",True
+S11: every recommendation names a guardrail and a stop condition,3,3,True
+P10.04: at least one recommendation addresses measurement credibility,['measurement'],measurement present,True
+"S6: every recommendation states what it cannot claim, and the budget one disclaims causation",3,3 of 3 state a limit; the budget recommendation names causation explicitly,True
+Limitations: consent bias and synthetic data are stated,28.2% of customers are not consenting,both stated in the personalisation recommendation,True

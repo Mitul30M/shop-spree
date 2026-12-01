@@ -557,3 +557,52 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Why independent recomputation: the audit inside the module and the optimiser share the same bounds frame and the same tolerance constants. A gate that called the same function would confirm that the function is self-consistent, not that the allocation is correct.
 - Impact: the gate confirms three feasible scenario allocations with identical totals (₹64,54,094.51), a region plan that reconciles and gives no flagged region a rupee more, a sensitivity suite of ten re-solves that all keep the total and the box, a stated robustness position, an exact decomposition, and the record-keeping (13/13 notebook checks, DQ entries, progress lines, plan ticks, ledger rows).
 - Evidence: `outputs/tables/phase9_gate_checks.csv`, `tests/test_gate_p9.py`
+
+### DQ-072 | Phase 10 | recommendations | DECISION
+- What: **Eight candidate interventions** were taken from Phases 3 to 9 for scoring, and **two were rejected before scoring** for being outside the brief: "raise total paid budget" (S10 fixes the total at the last 90 days, so it is not a legal decision) and "target high-fraud-risk customers with discounts" (S11 forbids it without a guardrail, and nothing in this data identifies a safe one).
+- Rows affected: 10 candidate ideas, 8 scored, 3 selected.
+- Why: the purpose of a long list is to make the rejects visible. A document that shows only the three chosen actions cannot be argued with, because the reader cannot see what was left out or why.
+- Impact: the eight scored candidates are budget (P9), measurement (P4/P5), personalisation (P5), checkout friction (P3), region guardrails (P9), spend governance (P9), never-purchaser activation (P3) and the early-journey model (P7/P8). Two candidates carry an impact of exactly zero on purpose — the region guardrail is protective and the frozen model has no validated lift — rather than being dropped, so the zero is on the record.
+- Evidence: `outputs/tables/phase10_candidate_scorecard.csv`, `outputs/tables/phase10_impact_bases.csv`
+
+### DQ-073 | Phase 10 | recommendations | DECISION
+- What: **Scoring weights and selection rule, declared before the ranking was inspected.** `score = impact_mid_inr × confidence × risk_defence ÷ effort`, with High/Medium/Low mapped to {1.0, 0.6, 0.3} for confidence, {1.0, 1.5, 2.5} for effort and {1.0, 0.85, 0.6} for risk. Selection takes the top three by score **but forces in the measurement candidate**, and **rank follows the score, not the order candidates were forced in**.
+- Rows affected: 8 candidates; 3 selected, ranked budget 1, measurement 2, personalisation 3.
+- Why: the weights are judgements, so they are printed in the document and the score is reproducible. Forcing measurement in is the mechanism that satisfies P10.04 without relying on memory. Ranking by score rather than by inclusion order matters because an earlier version put the forced candidate first, which would have told a reader that the control outranks the action it controls.
+- Impact: budget scores **62,422**, measurement **48,959**, personalisation **23,896**; spend governance (21,449) is the highest-scoring reject. An earlier draft credited measurement with the *sum* of the other two recommendations' impacts, which put it first by double-counting a margin it cannot protect; scoping it to Recommendation 1 alone fixed both the rank and the logic.
+- Evidence: `outputs/tables/phase10_candidate_scorecard.csv`, `visualizations/phase10_candidate_scores.png`, `tests/test_recommendations.py::test_forced_candidate_is_not_promoted_above_its_score`
+
+### DQ-074 | Phase 10 | recommendations | ASSUMPTION
+- What: **Every impact is quoted per quarter in INR, with its basis labelled.** Where the underlying figure is not margin — the measurement recommendation corrects *reported revenue*, and the spend-governance candidate measures *spend* — the basis column says so and the score uses the margin at stake instead. The three ranges are **never summed**.
+- Rows affected: 3 recommendations, 8 candidates, 8 impact bases.
+- Why: S4 requires every money value to carry its type, and the fastest way to break this phase is to add a revenue over-claim to a margin uplift and call it a total. The three recommendations measure a reallocation, a randomised margin lift and a control over the first; a total would count the same rupee twice.
+- Impact: Recommendation 1 is ₹49,032 to ₹98,318 a quarter (midpoint ₹73,438); Recommendation 2 is ₹0 to ₹98,318 (midpoint ₹73,438, scoped to the margin at stake in Recommendation 1); Recommendation 3 is ₹4,354 to ₹1.20 lakh (midpoint ₹59,740). The document states explicitly that the ranges are not added together.
+- Evidence: `report/recommendations.md`, `outputs/tables/phase10_impact_bases.csv`, `tests/test_gate_p10.py::test_ranges_are_not_summed`
+
+### DQ-075 | Phase 10 | recommendations | ASSUMPTION
+- What: **The personalisation effect is scaled from "per 1,000 consenting customers" to a quarter** using **6,728 consenting customers per quarter** (53,824 consenting customers across the 8 quarters the data covers). The extra discount the offer releases is reported separately and **excluded from the margin range**, because a discount saving is not margin.
+- Rows affected: 53,824 consenting customers of 75,000; 71.8% consent.
+- Why: the Phase 5 experiment is customer-level, so its effect is per customer. Quoting it per 1,000 customers is readable but not a budget number. Converting needs a denominator, and the honest one is the consenting base divided by the window length, because the effect is only valid for consenting customers.
+- Impact: content-led personalisation is **+₹8,879.26 per 1,000 consenting customers** → **₹59,740 a quarter at midpoint** (₹4,354 to ₹1.20 lakh). The offer's **₹91,899.50 per 1,000** of extra discount is **₹6,18,299 a quarter**, reported as a discount item so it cannot be mistaken for margin. Because 28.2% of customers are `No` or `Unknown` and exist only in Control, none of this generalises to them.
+- Evidence: `outputs/tables/phase10_impact_bases.csv`, `outputs/tables/phase5_secondary_outcomes.csv`, `tests/test_recommendations.py::test_personalisation_impact_scales_per_1000_to_per_quarter`
+
+### DQ-076 | Phase 10 | recommendations | DECISION
+- What: **Seven consistency checks** are run against the recommendations before the document is written: exactly three ranked (S12); every required field populated; the budget recommendation is a feasible S10 allocation; every recommendation names a guardrail and a stop condition (S11); a measurement recommendation is present (P10.04); every recommendation states what it cannot claim and the budget one disclaims causation (S6); consent bias and synthetic data are stated where they bite.
+- Rows affected: 3 recommendations; 7 checks, all passing.
+- Why: P10.04 asks for a consistency check, and the checks that matter are the ones that would catch a plausible but wrong document. The S6 check in particular asserts that the budget recommendation's *cannot claim* section names causation, because a 10.22% figure with an interval around it reads like a forecast.
+- Impact: the budget recommendation is asserted against the Phase 9 Baseline allocation directly — total ₹64,54,094.51, every share inside its own ±30% band and at or above the 8% floor, paid channels only — so the document cannot recommend an allocation the optimiser would reject.
+- Evidence: `outputs/tables/phase10_consistency_checks.csv`, `tests/test_gate_p10.py::test_consistency_checks_are_all_green`
+
+### DQ-077 | Phase 10 | recommendations | CORRECTION
+- What: **The first rendered document failed the S6 language audit** — not for banned causal phrases, of which there were none, but because it contained **none of the required qualifiers** (`association`, `not a causal`, `non-random`). The audit is a two-sided test and the first draft satisfied only one side.
+- Rows affected: 1 document, 1 sentence amended.
+- Why: the qualifier list exists so that a reader cannot mistake attribution for causation. A document that never uses the word "association" while quoting a credited ROAS ranking is exactly the failure mode the rule is aiming at, even without a single banned phrase.
+- Impact: the attribution bullet now reads that the budget figure is **not a causal** estimate, applied to an **association** between spend and credited margin, and that the personalisation figure comes from a **randomised** experiment rather than a non-random comparison. Final audit: **0 banned phrases, 3 required qualifiers, PASS**. The document is audited **after** rendering and the verdict is written into the file, so the published copy always reports the audit of its own text.
+- Evidence: `outputs/tables/phase10_language_audit.csv`, `report/recommendations.md`, `tests/test_gate_p10.py::test_required_qualifier_is_present`
+
+### DQ-078 | Phase 10 | recommendations | DECISION
+- What: **`report/recommendations.md` is generated inside the Phase 10 notebook** from the tables the notebook computed, in the same way the model card is generated in Phase 8 (`DQ-048`). It is not hand-edited afterwards; a correction to a number belongs in the phase that produced it, and regenerating is how it reaches the recommendation.
+- Rows affected: 1 document, **193 lines**; 8 candidate rows and 3 recommendation blocks interpolated at run time.
+- Why: a hand-written recommendation drifts from its evidence the first time a number is corrected. Every rupee figure in the document is now an interpolation of a Phase 3–9 artefact, and `tests/test_gate_p10.py` re-derives those figures from the same artefacts and fails if the document disagrees.
+- Impact: the document carries the decision, the evidence with file-level citations, the impact range with its assumptions, the owner role, the risks with a stop condition, the dated success test and an explicit *cannot claim* section for each of the three. It states that the data is synthetic, that consent bias bounds the personalisation estimate, and that the three ranges are not additive.
+- Evidence: `report/recommendations.md`, `notebooks/phase-10-recommendations.ipynb`, `tests/test_gate_p10.py::test_every_cited_source_file_exists`

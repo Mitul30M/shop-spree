@@ -1,0 +1,9 @@
+finding,low_inr,mid_inr,high_inr,basis
+Budget: constrained optimum uplift per quarter,49031.6994617144,73438.10245073718,98318.34279906281,"return-adjusted contribution margin (P9 Monte Carlo, Baseline)"
+Budget: share of that uplift which is the mandatory 8% floor correction,,68404.41258501023,,93.1% of the total (P9 staged frontier)
+"Personalisation: content arm, return-adjusted margin per quarter",4353.713922083957,59739.6304245294,119860.92742640326,"₹8,879 per 1,000 consenting customers x 6,728"
+"Personalisation: offer arm, return-adjusted margin per quarter",-61671.43313257393,-4356.905454069961,54876.4551438477,"-₹648 per 1,000 consenting customers"
+Personalisation: discount the offer arm gives away per quarter,,618299.8072274324,,"discount_value_inr, not margin (P5 secondary outcomes)"
+"Measurement: revenue platforms report that finance cannot find, per quarter",,2055709.7500000019,,"gross_revenue_inr, not margin (P4 gap drivers)"
+"Checkout: journeys lost between checkout start and purchase, per quarter",6224.341377884285,12448.68275576857,18673.024133652856,contribution margin at a 1% / 2% / 3% recovery assumption (P3 funnel)
+Never purchasers: activation value at a 0.5% / 1% / 2% lift,12389.199106641108,24778.398213282217,49556.79642656443,contribution margin (P3 never purchasers)

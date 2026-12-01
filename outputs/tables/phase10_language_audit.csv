@@ -1,0 +1,10 @@
+phrase,kind,occurrences,verdict
+caused,banned,0,pass
+proves that,banned,0,pass
+proved that,banned,0,pass
+drove the,banned,0,pass
+guarantees,banned,0,pass
+will increase sales,banned,0,pass
+association,required,1,pass
+not a causal,required,1,pass
+non-random,required,1,pass
