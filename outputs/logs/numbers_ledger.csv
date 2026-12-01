@@ -108,3 +108,29 @@ N-0106,0.1202,R-squared,"Lowest curve fit R-squared, Display weekly log-log (P9.
 N-0107,1.1778,ratio,"Highest holdout predicted-over-observed ratio for the curve level, Email (P9.07)",outputs/tables/phase9_curve_holdout.csv,9,2026-12-01
 N-0108,-0.1374,Spearman,"Display holdout rank correlation, the only negative one (P9.07/DQ-059)",outputs/tables/phase9_curve_holdout.csv,9,2026-12-01
 N-0109,1,channel,Number of channels whose S10 band fails to sit inside the observed spend range; all five pass (P9.07),outputs/tables/phase9_curve_support.csv,9,2026-12-01
+N-0110,73543.24,INR,Uplift in expected return-adjusted contribution margin from the constrained optimum at the fixed total budget (P9.08),outputs/tables/phase9_optimum.csv,9,2026-12-01
+N-0111,0.1022,share,Uplift of the constrained optimum as a share of the outcome at the current mix (P9.08),outputs/tables/phase9_optimum.csv,9,2026-12-01
+N-0112,0.077851,INR per INR,"Marginal return shared by the three interior channels at the optimum, the KKT equalisation check (P9.08)",outputs/tables/phase9_optimum.csv,9,2026-12-01
+N-0113,242303.86,INR,Spend_inr moved by the mandatory compliant plan that repairs the 8% floor breach (P9.08/DQ-062),outputs/tables/phase9_compliant_baseline.csv,9,2026-12-01
+N-0114,68572.93,INR,"Uplift of the compliant plan alone, 93.2% of the full modelled uplift (P9.08/DQ-062)",outputs/tables/phase9_staged_frontier.csv,9,2026-12-01
+N-0115,0.9324,share,Share of the modelled uplift attributable to the mandatory floor correction rather than to reallocation (P9.12),outputs/tables/phase9_staged_frontier.csv,9,2026-12-01
+N-0116,0.0381,INR per INR,"Uplift per rupee moved for the discretionary remainder of the plan, 3.8 paise (P9.11)",outputs/tables/phase9_staged_frontier.csv,9,2026-12-01
+N-0117,72677.58,INR,Uplift under the Conservative scenario at the identical total budget (P9.09),outputs/tables/phase9_scenario_comparison.csv,9,2026-12-01
+N-0118,66573.71,INR,Uplift under the Festival-surge what-if at the identical total budget (P9.09),outputs/tables/phase9_scenario_comparison.csv,9,2026-12-01
+N-0119,104,days,"Observed Festival Surge days, every one a festival_period_flag day, that anchor the festival scenario (P9.09)",outputs/tables/phase9_scenario_comparison.csv,9,2026-12-01
+N-0120,0.8387,multiplier,"Weakest scenario multiplier, Display under Festival-surge, interval excluding 1 (P9.09)",outputs/tables/phase9_scenario_multipliers.csv,9,2026-12-01
+N-0121,5,regions,"Channel-regions flagged by the tested customer-experience guardrail, all on support contacts per order (P9.10/DQ-065)",outputs/tables/phase9_region_guardrails.csv,9,2026-12-01
+N-0122,24,regions,"Channel-regions a flat 1.25x median rule would have flagged, showing why the tested rule replaced it (P9.10/DQ-065)",outputs/tables/phase9_region_guardrails.csv,9,2026-12-01
+N-0123,0.0,INR,Largest rupee increase granted to any guardrail-flagged region (P9.10),outputs/tables/phase9_region_split.csv,9,2026-12-01
+N-0124,4.0,contacts per order,"Support contacts per order in Affiliate North-East against a channel pooled 1.04, the clearest guardrail signal (P9.10)",outputs/tables/phase9_region_guardrails.csv,9,2026-12-01
+N-0125,1.0,share of draws,"Share of 1,000 paired draws in which the plan beats the current mix under the Baseline scenario (P9.11)",outputs/tables/phase9_monte_carlo.csv,9,2026-12-01
+N-0126,1.0,share of draws,"Lowest share of 1,000 paired draws in which the plan beats the current mix, identical at 1.000 in all three scenarios (P9.11)",outputs/tables/phase9_monte_carlo.csv,9,2026-12-01
+N-0127,49031.7,INR,5th percentile of the plan's uplift under Baseline across paired draws (P9.11),outputs/tables/phase9_monte_carlo.csv,9,2026-12-01
+N-0128,42034.45,INR,"Swing in uplift from moving the declared elasticity between 0.50 and 0.90, the dominant tornado bar (P9.11)",outputs/tables/phase9_tornado.csv,9,2026-12-01
+N-0129,0.0463,share,"Uplift when the 8% floor is removed, against 10.22% with it, pricing the constraint (P9.11)",outputs/tables/phase9_sensitivity_grid.csv,9,2026-12-01
+N-0130,0.0724,share,"Largest share movement between the base plan and any single sensitivity variant, gross revenue (P9.11)",outputs/tables/phase9_sensitivity_grid.csv,9,2026-12-01
+N-0131,0.0522,share,"Uplift with the declared elasticity pinned at 0.50, the low end of the honest range (P9.11)",outputs/tables/phase9_sensitivity_grid.csv,9,2026-12-01
+N-0132,0.1191,share,"Uplift with the declared elasticity pinned at 0.95, the high end of the honest range (P9.11)",outputs/tables/phase9_sensitivity_grid.csv,9,2026-12-01
+N-0133,85049.41,INR,"Email contribution to the modelled uplift, 116% of the total because the other four give money back (P9.12)",outputs/tables/phase9_uplift_decomposition.csv,9,2026-12-01
+N-0134,17256.23,INR,"Display contribution to the modelled uplift, the only other gainer, stopped by its upper band (P9.12)",outputs/tables/phase9_uplift_decomposition.csv,9,2026-12-01
+N-0135,13,checks,"Gate 9 checks recomposed in the notebook from the saved tables, all passing (P9.13)",outputs/tables/phase9_gate_checks.csv,9,2026-12-01

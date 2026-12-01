@@ -1,0 +1,7 @@
+check,value,rule,passed,stage
+total paid spend equals the baseline total,6454094.509999999,"6,454,094.51 +/- 1 INR",True,optimum
+only paid channels are funded,"Affiliate, Display, Email, Paid Search, Paid Social","Paid Search, Paid Social, Display, Email, Affiliate",True,optimum
+every share is at or above the 8% floor,0.08,>= 0.08,True,optimum
+every share is inside its own +/-30% band,min lower distance 0.00e+00,lower <= share <= upper,True,optimum
+shares and rupees agree,0.0,<= 1e-9,True,optimum
+no negative allocation,516327.5607999999,>= 0,True,optimum

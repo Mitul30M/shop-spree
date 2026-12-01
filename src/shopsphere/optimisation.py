@@ -301,8 +301,8 @@ def budget_bounds(
     """
     if not 0.0 <= band < 1.0:
         raise ValueError("band must be in [0, 1)")
-    if not 0.0 < floor < 1.0:
-        raise ValueError("floor must be in (0, 1)")
+    if not 0.0 <= floor < 1.0:
+        raise ValueError("floor must be in [0, 1)")
     if not np.isclose(float(shares.sum()), 1.0, atol=1e-9):
         raise ValueError(f"shares must sum to 1, got {float(shares.sum()):.12f}")
 
@@ -845,19 +845,112 @@ def fit_response_curves(
     return pd.DataFrame(rows).sort_values("channel").reset_index(drop=True)
 
 
+#: Response-curve families the allocator can be solved under (P9.11). Both are concave and both are
+#: calibrated to pass through the same observed last-90-day point with the same *local* elasticity
+#: there, so the comparison isolates curvature rather than level or slope at the anchor.
+#:
+#: * ``power`` — ``f(S) = scale_k * S ** e``. Elasticity is constant, so the curve is a straight line
+#:   in log-log space.
+#: * ``log`` — ``f(S) = base_outcome * (1 + e * ln(S / base_spend))``. Elasticity falls as spend
+#:   rises (``e(S) = e * base_outcome / f(S)``), so returns diminish faster than the power law.
+CURVE_FAMILIES: tuple[str, ...] = ("power", "log")
+
+
+def _curve_arrays(
+    curves: pd.DataFrame, spend: pd.Series
+) -> tuple[float, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Unpack a curve table and align a spend vector to its channel order.
+
+    Returns ``(family, spend, scale_k, elasticity, log_slope, base_spend, base_outcome)`` with
+    ``level_multiplier`` folded into the level terms already applied by the caller.
+    """
+    families = set(curves["curve_family"]) if "curve_family" in curves.columns else {"power"}
+    if len(families) > 1:
+        raise ValueError(f"a single solve needs one curve family, got {sorted(families)}")
+    family = families.pop()
+
+    aligned = spend.reindex(curves["channel"]).to_numpy(dtype=float)
+    if not np.isfinite(aligned).all() or (aligned <= 0).any():
+        raise ValueError("spend vector must be finite and strictly positive for every channel")
+
+    elasticity = curves["declared_elasticity"].to_numpy(dtype=float)
+    base_spend = curves["base_spend_inr"].to_numpy(dtype=float)
+    base_outcome = curves["base_outcome_inr"].to_numpy(dtype=float)
+    level = (
+        curves["level_multiplier"].to_numpy(dtype=float)
+        if "level_multiplier" in curves.columns
+        else np.ones(len(curves))
+    )
+    scale_k = (
+        curves["scale_k"].to_numpy(dtype=float)
+        if "scale_k" in curves.columns
+        else np.zeros(len(curves))
+    )
+    log_slope = (
+        curves["log_slope"].to_numpy(dtype=float)
+        if "log_slope" in curves.columns
+        else np.zeros(len(curves))
+    )
+    return family, aligned, scale_k, elasticity, log_slope, base_spend, base_outcome, level
+
+
+def curve_outcome_array(
+    family: str,
+    spend: np.ndarray,
+    scale_k: np.ndarray,
+    elasticity: np.ndarray,
+    log_slope: np.ndarray,
+    base_spend: np.ndarray,
+    base_outcome: np.ndarray,
+    level: np.ndarray,
+) -> np.ndarray:
+    """Per-channel expected outcome in INR for a spend vector, under one curve family."""
+    if family == "power":
+        return level * scale_k * np.power(spend, elasticity)
+    if family == "log":
+        return level * (base_outcome + log_slope * np.log(spend / base_spend))
+    raise ValueError(f"unknown curve family {family!r}")
+
+
+def curve_gradient_array(
+    family: str,
+    spend: np.ndarray,
+    scale_k: np.ndarray,
+    elasticity: np.ndarray,
+    log_slope: np.ndarray,
+    base_spend: np.ndarray,
+    base_outcome: np.ndarray,
+    level: np.ndarray,
+) -> np.ndarray:
+    """Per-channel marginal return d f_c / d S_c under one curve family."""
+    if family == "power":
+        return level * scale_k * elasticity * np.power(spend, elasticity - 1.0)
+    if family == "log":
+        return level * log_slope / spend
+    raise ValueError(f"unknown curve family {family!r}")
+
+
 def calibrate_curve_levels(
     curves: pd.DataFrame,
     panel: pd.DataFrame,
     *,
     target: str = "return_adjusted_contribution_margin_inr",
     window_start: Any | None = None,
+    family: str = "power",
 ) -> pd.DataFrame:
     """Attach the level that makes each curve reproduce the observed 90-day outcome.
 
-    ``f_c(S) = scale_k_c * S ** elasticity_c`` with ``scale_k_c = observed / S_observed ** e``, so
-    the curve passes exactly through the observed last-90-day point. The shape comes from the
-    elasticity; the level comes from the money that was actually credited.
+    ``power``: ``f_c(S) = scale_k_c * S ** e_c`` with ``scale_k_c = observed / S_observed ** e``.
+    ``log``: ``f_c(S) = observed * (1 + e_c * ln(S / S_observed))``, i.e. ``log_slope = e * observed``.
+
+    Both families pass exactly through the observed last-90-day point and both have the **same local
+    elasticity** ``e_c`` there, so switching family changes curvature and nothing else at the anchor.
+    The shape comes from the elasticity; the level comes from the money that was actually credited.
+    ``level_multiplier`` starts at 1 so a scenario can move the level without touching the shape.
     """
+    if family not in CURVE_FAMILIES:
+        raise ValueError(f"unknown curve family {family!r}; expected one of {CURVE_FAMILIES}")
+
     frame = panel
     if window_start is not None:
         frame = frame.loc[frame["performance_date"] >= pd.Timestamp(window_start)]
@@ -871,34 +964,65 @@ def calibrate_curve_levels(
         )
     )
 
-    table = curves.merge(observed, on="channel", how="left", validate="one_to_one")
+    # Re-calibration must be idempotent: a curve set that already carries a level (because a scenario
+    # or a sensitivity step produced it) is re-anchored rather than merged into a name collision.
+    stale = [
+        column
+        for column in (
+            "scale_k",
+            "log_slope",
+            "log_scale_k",
+            "curve_family",
+            "level_multiplier",
+            "base_spend_inr",
+            "base_outcome_inr",
+            "base_days",
+            "base_roas",
+            "scenario_multiplier",
+            "scenario",
+        )
+        if column in curves.columns
+    ]
+    table = curves.drop(columns=stale).merge(
+        observed, on="channel", how="left", validate="one_to_one"
+    )
     if table[["base_spend_inr", "base_outcome_inr"]].isna().any().any():
         raise ValueError("curve channels and panel channels do not match")
+    if (table["base_spend_inr"] <= 0).any():
+        raise ValueError("base spend must be positive to calibrate a curve")
 
-    table["scale_k"] = table["base_outcome_inr"] / table["base_spend_inr"] ** table[
-        "declared_elasticity"
-    ]
+    table["curve_family"] = family
+    table["level_multiplier"] = 1.0
+    if family == "power":
+        table["scale_k"] = table["base_outcome_inr"] / table["base_spend_inr"] ** table[
+            "declared_elasticity"
+        ]
+        table["log_slope"] = np.nan
+    else:
+        table["scale_k"] = np.nan
+        table["log_slope"] = table["declared_elasticity"] * table["base_outcome_inr"]
     table["base_roas"] = table["base_outcome_inr"] / table["base_spend_inr"]
-    table["log_scale_k"] = np.log(table["scale_k"])
     return table
 
 
 def curve_value(curves: pd.DataFrame, spend: pd.Series) -> float:
     """Total expected outcome across channels for a spend vector (INR)."""
-    aligned = spend.reindex(curves["channel"]).to_numpy(dtype=float)
-    return float(
-        np.sum(curves["scale_k"].to_numpy(dtype=float) * aligned ** curves["declared_elasticity"].to_numpy(dtype=float))
+    family, aligned, scale_k, elasticity, log_slope, base_spend, base_outcome, level = (
+        _curve_arrays(curves, spend)
     )
+    values = curve_outcome_array(
+        family, aligned, scale_k, elasticity, log_slope, base_spend, base_outcome, level
+    )
+    return float(np.sum(values))
 
 
 def marginal_return(curves: pd.DataFrame, spend: pd.Series) -> pd.Series:
     """d f_c / d S_c, in outcome-rupees per spend-rupee."""
-    aligned = spend.reindex(curves["channel"]).to_numpy(dtype=float)
-    elasticity = curves["declared_elasticity"].to_numpy(dtype=float)
-    gradient = (
-        curves["scale_k"].to_numpy(dtype=float)
-        * elasticity
-        * aligned ** (elasticity - 1.0)
+    family, aligned, scale_k, elasticity, log_slope, base_spend, base_outcome, level = (
+        _curve_arrays(curves, spend)
+    )
+    gradient = curve_gradient_array(
+        family, aligned, scale_k, elasticity, log_slope, base_spend, base_outcome, level
     )
     return pd.Series(gradient, index=curves["channel"], name="marginal_return")
 
@@ -1055,10 +1179,13 @@ def validate_curves(
     table["inside_observed_range"] = (
         table["band_lower_above_data"] & table["band_upper_below_data"]
     )
-    table["level_error_inr"] = (
-        table["scale_k"] * table["base_spend_inr"] ** table["declared_elasticity"]
-        - table["base_outcome_inr"]
-    )
+    table["level_error_inr"] = [
+        float(curve_value(curves.loc[curves["channel"] == channel], pd.Series({channel: base})))
+        - float(outcome)
+        for channel, base, outcome in zip(
+            table["channel"], table["base_spend_inr"], table["base_outcome_inr"], strict=True
+        )
+    ]
 
     failures: list[str] = []
     if not table["concave"].all():
@@ -1118,8 +1245,16 @@ def optimise_allocation(
 
     lower = ordered_bounds["lower"].to_numpy(dtype=float) * total_inr
     upper = ordered_bounds["upper"].to_numpy(dtype=float) * total_inr
-    scale = curves["scale_k"].to_numpy(dtype=float)
-    elasticity = curves["declared_elasticity"].to_numpy(dtype=float)
+    (
+        family,
+        _,
+        scale,
+        elasticity,
+        log_slope,
+        base_spend,
+        base_outcome,
+        level,
+    ) = _curve_arrays(curves, pd.Series(np.ones(len(channels)), index=channels))
 
     if lower.sum() > total_inr + TOTAL_TOLERANCE_INR:
         raise AssertionError("lower bounds exceed the total budget")
@@ -1127,11 +1262,18 @@ def optimise_allocation(
         raise AssertionError("upper bounds cannot reach the total budget")
 
     def objective(spend: np.ndarray) -> float:
-        return float(-np.sum(scale * np.power(np.clip(spend, 1e-9, None), elasticity)))
+        clipped = np.clip(spend, 1e-9, None)
+        values = curve_outcome_array(
+            family, clipped, scale, elasticity, log_slope, base_spend, base_outcome, level
+        )
+        return float(-np.sum(values))
 
     def gradient(spend: np.ndarray) -> np.ndarray:
         clipped = np.clip(spend, 1e-9, None)
-        return -(scale * elasticity * clipped ** (elasticity - 1.0))
+        grads = curve_gradient_array(
+            family, clipped, scale, elasticity, log_slope, base_spend, base_outcome, level
+        )
+        return -grads
 
     constraint = {"type": "eq", "fun": lambda spend: np.sum(spend) - total_inr, "jac": lambda spend: np.ones_like(spend)}
     rng = np.random.default_rng(seed)
@@ -1419,14 +1561,25 @@ def scenario_multipliers(
 
 
 def apply_scenario(curves: pd.DataFrame, multipliers: pd.DataFrame, scenario: str) -> pd.DataFrame:
-    """Return a copy of the curves with the scenario's level multiplier applied."""
+    """Return a copy of the curves with the scenario's level multiplier applied.
+
+    The multiplier moves the **level** through ``level_multiplier`` rather than rescaling an internal
+    parameter, so it works identically for every curve family and cannot accidentally change the
+    shape. A scenario therefore changes how much margin a channel returns, not how fast returns
+    diminish.
+    """
     table = curves.copy()
     chosen = multipliers.loc[multipliers["scenario"] == scenario].set_index("channel")
     missing = set(table["channel"]) - set(chosen.index)
     if missing:
         raise ValueError(f"scenario {scenario!r} has no multiplier for {sorted(missing)}")
     factor = chosen["multiplier"].reindex(table["channel"]).to_numpy(dtype=float)
-    table["scale_k"] = table["scale_k"] * factor
+    existing = (
+        table["level_multiplier"].to_numpy(dtype=float)
+        if "level_multiplier" in table.columns
+        else np.ones(len(table))
+    )
+    table["level_multiplier"] = existing * factor
     table["scenario_multiplier"] = factor
     table["scenario"] = scenario
     return table
@@ -1764,6 +1917,136 @@ def allocate_regions(
 # ---------------------------------------------------------------------------
 # P9.11 — sensitivity and robustness
 # ---------------------------------------------------------------------------
+def _curve_parts(curves: pd.DataFrame, channels: Sequence[str]) -> dict[str, Any]:
+    """Pull the curve columns, ordered by ``channels``, into arrays for fast repeated evaluation."""
+    ordered = curves.set_index("channel").loc[list(channels)]
+    families = set(ordered["curve_family"]) if "curve_family" in ordered.columns else {"power"}
+    if len(families) > 1:
+        raise ValueError(f"a single solve needs one curve family, got {sorted(families)}")
+    return {
+        "family": families.pop(),
+        "scale_k": ordered.get("scale_k", pd.Series(0.0, index=ordered.index)).to_numpy(dtype=float),
+        "elasticity": ordered["declared_elasticity"].to_numpy(dtype=float),
+        "log_slope": ordered.get("log_slope", pd.Series(0.0, index=ordered.index)).to_numpy(dtype=float),
+        "base_spend": ordered["base_spend_inr"].to_numpy(dtype=float),
+        "base_outcome": ordered["base_outcome_inr"].to_numpy(dtype=float),
+        "level": (
+            ordered["level_multiplier"].to_numpy(dtype=float)
+            if "level_multiplier" in ordered.columns
+            else np.ones(len(ordered))
+        ),
+    }
+
+
+def _outcome(parts: dict[str, Any], spend: np.ndarray, level: np.ndarray | None = None) -> float:
+    return float(
+        np.sum(
+            curve_outcome_array(
+                parts["family"],
+                spend,
+                parts["scale_k"],
+                parts["elasticity"],
+                parts["log_slope"],
+                parts["base_spend"],
+                parts["base_outcome"],
+                parts["level"] if level is None else level,
+            )
+        )
+    )
+
+
+def _with_elasticity(parts: dict[str, Any], elasticity: np.ndarray) -> dict[str, Any]:
+    """Return ``parts`` re-parameterised so the curve still passes through the observed anchor.
+
+    This is what makes an elasticity draw meaningful. If only the exponent moves and the level is
+    left alone, ``f(S0)`` stops equalling the margin we actually observed: for the power family
+    ``E[S**e] > S**E[e]`` by Jensen, so the mean of a draw set is biased upward by a factor that grows
+    with ``ln S`` — on this data about 2.6x. Recomputing the scale for every draw keeps
+    ``f(S0) = base_outcome`` exactly, so the uncertainty is about **curvature**, which is the thing we
+    cannot identify, and not about the level, which we measured.
+    """
+    out = dict(parts)
+    out["elasticity"] = elasticity
+    if parts["family"] == "power":
+        out["scale_k"] = parts["base_outcome"] / np.power(parts["base_spend"], elasticity)
+        out["log_slope"] = np.zeros_like(elasticity)
+    else:
+        out["scale_k"] = np.zeros_like(elasticity)
+        out["log_slope"] = elasticity * parts["base_outcome"]
+    return out
+
+
+def parameter_draws(
+    curves: pd.DataFrame,
+    *,
+    elasticity_spread: float = 0.10,
+    margin_spread: float = 0.10,
+    n_draws: int = 500,
+    seed: int = 42,
+) -> dict[str, np.ndarray]:
+    """Draw elasticity and level shocks once, so every comparison is **paired** on them.
+
+    Pairing matters: comparing allocation A's distribution with allocation B's distribution drawn
+    independently would mix the difference between the allocations with the noise of two different
+    parameter sets. Using one draw set for every allocation isolates the decision.
+
+    Elasticity is drawn **per channel** rather than as a single common shock. A common shock would
+    cancel in the difference between two allocations and flatter every plan equally; per-channel
+    shocks let the *ranking* of channels move, which is the risk that actually threatens the plan.
+
+    Each draw is anchored (`_with_elasticity`), so the drawn curves all reproduce the observed
+    last-90-day outcome and differ only in how returns diminish.
+    """
+    channels = list(curves["channel"])
+    parts = _curve_parts(curves, channels)
+    rng = np.random.default_rng(seed)
+    elasticity = np.clip(
+        parts["elasticity"] + rng.normal(0.0, elasticity_spread, size=(n_draws, len(channels))),
+        0.05,
+        0.98,
+    )
+    base_level = parts["level"] * np.exp(
+        rng.normal(0.0, margin_spread, size=(n_draws, len(channels)))
+    )
+    return {
+        "channels": np.array(channels, dtype=object),
+        "elasticity": elasticity,
+        "level": base_level,
+        "parts": parts,
+    }
+
+
+def evaluate_allocation(
+    draws: dict[str, np.ndarray],
+    spend: np.ndarray,
+    *,
+    level_scale: np.ndarray | None = None,
+) -> np.ndarray:
+    """Outcome of one spend vector under every paired draw, returned as a length-``n_draws`` array."""
+    parts = draws["parts"]
+    elasticity = draws["elasticity"]
+    level = draws["level"] if level_scale is None else draws["level"] * level_scale
+    n_draws = elasticity.shape[0]
+    values = np.empty(n_draws, dtype=float)
+    for draw in range(n_draws):
+        stressed = _with_elasticity(parts, elasticity[draw])
+        values[draw] = float(
+            np.sum(
+                curve_outcome_array(
+                    stressed["family"],
+                    spend,
+                    stressed["scale_k"],
+                    stressed["elasticity"],
+                    stressed["log_slope"],
+                    stressed["base_spend"],
+                    stressed["base_outcome"],
+                    level[draw],
+                )
+            )
+        )
+    return values
+
+
 def monte_carlo_robustness(
     curves: pd.DataFrame,
     allocation: pd.DataFrame,
@@ -1779,54 +2062,52 @@ def monte_carlo_robustness(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Draw uncertain parameters and ask how often the recommendation beats doing nothing.
 
-    Each draw perturbs the elasticity and the level of every channel, and draws one scenario's
+    Each draw perturbs the elasticity and the level of every channel, and applies one scenario's
     multipliers. The **recommended allocation is held fixed**; the comparison is
     ``outcome(recommended) - outcome(baseline)`` under the drawn parameters. Reporting the share of
     draws where that difference is positive is the honest version of "the shift is robust".
 
+    Draws are paired: the same parameter set is used for the recommended and the baseline allocation
+    in every draw, so the difference is attributable to the shift rather than to noise.
+
     Returns the per-draw table and a summary by scenario.
     """
-    rng = np.random.default_rng(seed)
     channels = list(curves["channel"])
-    elasticity = curves.set_index("channel").loc[channels, "declared_elasticity"].to_numpy(dtype=float)
-    scale = curves.set_index("channel").loc[channels, "scale_k"].to_numpy(dtype=float)
-
-    proposed = allocation.set_index("channel").loc[channels, "proposed_share"].to_numpy(dtype=float) * total_inr
-    baseline = allocation.set_index("channel").loc[channels, "baseline_share"].to_numpy(dtype=float) * total_inr
-
-    multiplier_lookup = {
-        scenario: multipliers.loc[multipliers["scenario"] == scenario]
-        .set_index("channel")
-        .loc[channels, "multiplier"]
-        .to_numpy(dtype=float)
-        for scenario in scenarios
-    }
+    draws = parameter_draws(
+        curves,
+        elasticity_spread=elasticity_spread,
+        margin_spread=margin_spread,
+        n_draws=n_draws,
+        seed=seed,
+    )
+    proposed = (
+        allocation.set_index("channel").loc[channels, "proposed_share"].to_numpy(dtype=float)
+        * total_inr
+    )
+    baseline = (
+        allocation.set_index("channel").loc[channels, "baseline_share"].to_numpy(dtype=float)
+        * total_inr
+    )
 
     records: list[dict[str, Any]] = []
     for scenario in scenarios:
+        multiplier = (
+            multipliers.loc[multipliers["scenario"] == scenario]
+            .set_index("channel")
+            .loc[channels, "multiplier"]
+            .to_numpy(dtype=float)
+        )
+        value_proposed = evaluate_allocation(draws, proposed, level_scale=multiplier)
+        value_baseline = evaluate_allocation(draws, baseline, level_scale=multiplier)
         for draw in range(n_draws):
-            elasticity_draw = np.clip(
-                elasticity + rng.normal(0.0, elasticity_spread, size=len(channels)), 0.05, 0.98
-            )
-            level_draw = scale * np.exp(rng.normal(0.0, margin_spread, size=len(channels)))
-            scenario_draw = multiplier_lookup[scenario] * np.exp(
-                rng.normal(0.0, 0.05, size=len(channels))
-            )
-
-            value_proposed = float(
-                np.sum(level_draw * scenario_draw * proposed**elasticity_draw)
-            )
-            value_baseline = float(
-                np.sum(level_draw * scenario_draw * baseline**elasticity_draw)
-            )
             records.append(
                 {
                     "scenario": scenario,
                     "draw": draw,
-                    "proposed_outcome_inr": value_proposed,
-                    "baseline_outcome_inr": value_baseline,
-                    "uplift_inr": value_proposed - value_baseline,
-                    "beats_baseline": bool(value_proposed > value_baseline),
+                    "proposed_outcome_inr": float(value_proposed[draw]),
+                    "baseline_outcome_inr": float(value_baseline[draw]),
+                    "uplift_inr": float(value_proposed[draw] - value_baseline[draw]),
+                    "beats_baseline": bool(value_proposed[draw] > value_baseline[draw]),
                 }
             )
 
@@ -1860,13 +2141,20 @@ def tornado_table(
     """One-at-a-time sensitivity of the *level* of the recommendation, for a tornado chart.
 
     The allocation is held fixed and each assumption is moved to its low and high value, so the
-    bars show which assumption the rupee value of the recommendation is most exposed to.
+    bars show which assumption the rupee value of the recommendation is most exposed to. The
+    allocation is held fixed deliberately: this is a sensitivity of the *value*, and re-solving under
+    each stress would mix "the assumption changed the value" with "the assumption changed the plan".
     """
     channels = list(curves["channel"])
-    proposed = allocation.set_index("channel").loc[channels, "proposed_share"].to_numpy(dtype=float) * total_inr
-    baseline = allocation.set_index("channel").loc[channels, "baseline_share"].to_numpy(dtype=float) * total_inr
-    base_scale = curves.set_index("channel").loc[channels, "scale_k"].to_numpy(dtype=float)
-    base_elasticity = curves.set_index("channel").loc[channels, "declared_elasticity"].to_numpy(dtype=float)
+    parts = _curve_parts(curves, channels)
+    proposed = (
+        allocation.set_index("channel").loc[channels, "proposed_share"].to_numpy(dtype=float)
+        * total_inr
+    )
+    baseline = (
+        allocation.set_index("channel").loc[channels, "baseline_share"].to_numpy(dtype=float)
+        * total_inr
+    )
     scenario_multiplier = (
         multipliers.loc[multipliers["scenario"] == scenario]
         .set_index("channel")
@@ -1874,29 +2162,39 @@ def tornado_table(
         .to_numpy(dtype=float)
     )
 
-    def uplift(scale: np.ndarray, elasticity: np.ndarray, multiplier: np.ndarray) -> float:
-        return float(
-            np.sum(scale * multiplier * proposed**elasticity)
-            - np.sum(scale * multiplier * baseline**elasticity)
-        )
+    def uplift(
+        elasticity: np.ndarray | None = None,
+        level_factor: float = 1.0,
+        multiplier: np.ndarray | None = None,
+    ) -> float:
+        # ``level`` multiplies the whole channel outcome under every family, so a level shock and a
+        # scenario multiplier are both just scale factors on it -- the shape is never touched.
+        # An elasticity stress re-anchors the curve (`_with_elasticity`) so the stressed curve still
+        # reproduces the observed margin at today's spend and only its curvature moves.
+        stressed = dict(parts) if elasticity is None else _with_elasticity(parts, elasticity)
+        base_level = parts["level"] * (scenario_multiplier if multiplier is None else multiplier)
+        stressed["level"] = base_level * level_factor
+        return _outcome(stressed, proposed) - _outcome(stressed, baseline)
 
-    centre = uplift(base_scale, base_elasticity, scenario_multiplier)
+    centre = uplift()
+    low_level = 1.0 - margin_delta
+    high_level = 1.0 + margin_delta
     stressors = {
         "elasticity": (
-            uplift(base_scale, np.full(len(channels), elasticity_low), scenario_multiplier),
-            uplift(base_scale, np.full(len(channels), elasticity_high), scenario_multiplier),
+            uplift(elasticity=np.full(len(channels), elasticity_low)),
+            uplift(elasticity=np.full(len(channels), elasticity_high)),
         ),
         "margin level": (
-            uplift(base_scale * (1 - margin_delta), base_elasticity, scenario_multiplier),
-            uplift(base_scale * (1 + margin_delta), base_elasticity, scenario_multiplier),
+            uplift(level_factor=low_level),
+            uplift(level_factor=high_level),
         ),
         "scenario multiplier": (
-            uplift(base_scale, base_elasticity, scenario_multiplier * (1 - margin_delta)),
-            uplift(base_scale, base_elasticity, scenario_multiplier * (1 + margin_delta)),
+            uplift(multiplier=scenario_multiplier * low_level),
+            uplift(multiplier=scenario_multiplier * high_level),
         ),
         "attribution-level shift": (
-            uplift(base_scale * 0.95, base_elasticity, scenario_multiplier),
-            uplift(base_scale * 1.05, base_elasticity, scenario_multiplier),
+            uplift(level_factor=0.95),
+            uplift(level_factor=1.05),
         ),
     }
 
@@ -1918,21 +2216,50 @@ def tornado_table(
 
 
 def recommendation_table(
-    allocation: pd.DataFrame,
+    staged: pd.DataFrame,
     curves: pd.DataFrame,
     *,
     total_inr: float,
     robustness: pd.DataFrame,
     scenario: str,
-    elasticities: pd.Series | None = None,
+    target: pd.DataFrame | None = None,
+    decomposition: pd.DataFrame | None = None,
+    uplift_intervals: pd.DataFrame | None = None,
+    target_confidence: float = 0.90,
 ) -> pd.DataFrame:
-    """The P9.12 table: shares, rupees, change, binding constraint and an impact range."""
-    table = allocation.copy()
+    """The P9.12 table: shares, rupees, change, binding constraint and an impact range.
+
+    One row per paid channel, and **four rupee columns because there are four different plans**:
+
+    * ``baseline_inr`` — what we spend today, which itself breaks the 8% floor;
+    * ``compliant_inr`` — the smallest legal move, which is mandatory under S10;
+    * ``target_inr`` — the full constrained optimum, which is where the curve would go;
+    * ``proposed_inr`` — what is actually being recommended for the next quarter after the
+      robustness test, which may be somewhere between compliant and target.
+
+    Putting all four in one table is deliberate: it lets the reader see that the gap between
+    "compliant" and "target" is a choice about evidence, not about arithmetic.
+
+    ``uplift_intervals`` supplies the interval for the plan being recommended. If it is omitted the
+    interval falls back to the robustness summary for the scenario.
+    """
+    table = staged.copy()
     table["contribution_roas_baseline"] = (
         curves.set_index("channel").loc[table["channel"], "base_roas"].to_numpy()
     )
-    table["proposed_share"] = table["proposed_inr"] / total_inr
     table["baseline_share"] = table["baseline_inr"] / total_inr
+    table["compliant_share"] = table["compliant_inr"] / total_inr
+    table["proposed_share"] = table["proposed_inr"] / total_inr
+
+    if target is not None:
+        goal = target.set_index("channel")
+        table["target_inr"] = goal["proposed_inr"].reindex(table["channel"]).to_numpy()
+        table["target_share"] = goal["proposed_share"].reindex(table["channel"]).to_numpy()
+        table["target_binding"] = goal["binding"].reindex(table["channel"]).to_numpy()
+    else:
+        table["target_inr"] = table["proposed_inr"]
+        table["target_share"] = table["proposed_share"]
+        table["target_binding"] = table["binding"]
 
     row = robustness.loc[robustness["scenario"] == scenario]
     if row.empty:
@@ -1940,19 +2267,570 @@ def recommendation_table(
     share_beats = float(row["share_beats_baseline"].iloc[0])
     low = float(row["uplift_p05_inr"].iloc[0])
     high = float(row["uplift_p95_inr"].iloc[0])
+    if uplift_intervals is not None and len(uplift_intervals):
+        low = float(uplift_intervals["uplift_p05_inr"].iloc[0])
+        high = float(uplift_intervals["uplift_p95_inr"].iloc[0])
+        share_beats = float(uplift_intervals["share_beats_baseline"].iloc[0])
 
-    table["expected_uplift_range_inr"] = [
-        f"{low:,.0f} to {high:,.0f}" for _ in range(len(table))
-    ]
+    table["expected_uplift_range_inr"] = [f"{low:,.0f} to {high:,.0f}" for _ in range(len(table))]
     table["confidence_share_draws_positive"] = share_beats
-    if elasticities is not None:
-        table["declared_elasticity"] = elasticities.reindex(table["channel"]).to_numpy()
+    table["meets_confidence_target"] = share_beats >= target_confidence
+
+    if decomposition is not None:
+        contributions = decomposition.set_index("channel")["uplift_contribution_inr"]
+        table["uplift_contribution_inr"] = contributions.reindex(table["channel"]).to_numpy()
+
     return table.sort_values("proposed_inr", ascending=False).reset_index(drop=True)
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+def solve_scenarios(
+    curves: pd.DataFrame,
+    multipliers: pd.DataFrame,
+    *,
+    total_inr: float,
+    bounds: pd.DataFrame,
+    scenarios: Sequence[str],
+) -> tuple[dict[str, AllocationResult], pd.DataFrame]:
+    """P9.09: solve every scenario and assert the three allocations share one total.
+
+    Each scenario moves the curve *levels* (through :func:`apply_scenario`) and then re-solves under
+    the **same** S10 box and the **same** total. Asserting the totals are identical is the point of
+    the item: the scenarios differ in where the money goes, never in how much there is.
+
+    Returns the results keyed by scenario and a comparison table with one row per scenario.
+    """
+    results: dict[str, AllocationResult] = {}
+    rows: list[dict[str, Any]] = []
+    for scenario in scenarios:
+        scenario_curves = apply_scenario(curves, multipliers, scenario)
+        result = optimise_allocation(scenario_curves, total_inr=total_inr, bounds=bounds)
+        constraint_report(result.allocation, total_inr=total_inr)
+        results[scenario] = result
+        rows.append(
+            {
+                "scenario": scenario,
+                "total_inr": float(result.allocation["proposed_inr"].sum()),
+                "baseline_outcome_inr": result.baseline_outcome_inr,
+                "expected_outcome_inr": result.expected_outcome_inr,
+                "uplift_inr": result.uplift_inr,
+                "uplift_pct": result.uplift_pct,
+                "channels_at_upper": int((result.allocation["binding"] == "upper bound").sum()),
+                "channels_at_lower": int((result.allocation["binding"] == "lower bound").sum()),
+            }
+        )
+
+    table = pd.DataFrame(rows)
+    drift = float((table["total_inr"] - total_inr).abs().max())
+    if drift > TOTAL_TOLERANCE_INR:
+        raise AssertionError(
+            f"scenario totals are not identical: max drift {drift:,.2f} INR from {total_inr:,.2f}"
+        )
+    if table["total_inr"].nunique() > 1:
+        raise AssertionError("scenario totals differ")
+    return results, table
+
+
+def compliant_baseline(
+    allocation: pd.DataFrame,
+    *,
+    total_inr: float,
+) -> pd.DataFrame:
+    """The smallest change to today's mix that satisfies S10.
+
+    This exists because **the current allocation is not feasible under its own rules**: Email spends
+    4.54% and Display 7.71% of paid budget, and the S10 floor is 8%. So there is a mandatory move
+    before any discretionary one, and conflating the two would let a mandatory correction be reported
+    as an optimisation gain.
+
+    The compliant plan is the **least-squares projection** of today's shares onto the box intersected
+    with the simplex — the feasible plan closest to what we do now, so it changes as little as
+    possible. Returns the plan with its own change columns so the mandatory step can be quoted on its
+    own.
+    """
+    from scipy.optimize import minimize
+
+    table = allocation.copy()
+    start = table["baseline_share"].to_numpy(dtype=float)
+    lower = table["lower_inr"].to_numpy(dtype=float) / total_inr
+    upper = table["upper_inr"].to_numpy(dtype=float) / total_inr
+
+    if lower.sum() > 1.0 + SHARE_TOLERANCE or upper.sum() < 1.0 - SHARE_TOLERANCE:
+        raise AssertionError("the S10 box is infeasible, so no compliant plan exists")
+
+    solved = minimize(
+        lambda share: float(np.sum((share - start) ** 2)),
+        np.clip(start, lower, upper),
+        jac=lambda share: 2.0 * (share - start),
+        method="SLSQP",
+        bounds=list(zip(lower, upper, strict=True)),
+        constraints=[
+            {
+                "type": "eq",
+                "fun": lambda share: float(share.sum() - 1.0),
+                "jac": lambda share: np.ones_like(share),
+            }
+        ],
+        options={"maxiter": 500, "ftol": 1e-14},
+    )
+    if not solved.success:
+        raise RuntimeError(f"compliant-baseline projection failed: {solved.message}")
+
+    share = np.clip(solved.x, lower, upper)
+    share = share / share.sum()
+    table["compliant_share"] = share
+    table["compliant_inr"] = share * total_inr
+    table["compliant_change_inr"] = table["compliant_inr"] - table["baseline_inr"]
+    table["compliant_change_pct"] = table["compliant_change_inr"] / table["baseline_inr"]
+    table["below_floor_at_baseline"] = start < lower - SHARE_TOLERANCE
+
+    if abs(table["compliant_inr"].sum() - total_inr) > TOTAL_TOLERANCE_INR:
+        raise AssertionError("the compliant plan does not preserve the total budget")
+    if (share < lower - SHARE_TOLERANCE).any() or (share > upper + SHARE_TOLERANCE).any():
+        raise AssertionError("the compliant plan is outside the S10 box")
+    return table
+
+
+def staged_allocation(
+    allocation: pd.DataFrame,
+    fraction: float,
+    *,
+    total_inr: float,
+) -> pd.DataFrame:
+    """Move ``fraction`` of the way from the **compliant** plan to the recommended plan.
+
+    The starting point is the minimum compliant plan, not today's mix, because today's mix breaks the
+    8% floor and so cannot be a starting point for a discretionary shift (`compliant_baseline`). At
+    ``fraction = 0`` the plan is compliant and does nothing beyond what the rules require; at 1 it is
+    the full recommendation.
+
+    The S10 box is convex, so a convex combination of two feasible plans is feasible. That is checked
+    rather than assumed.
+    """
+    if not 0.0 <= fraction <= 1.0:
+        raise ValueError("fraction must be in [0, 1]")
+
+    if "compliant_inr" not in allocation.columns:
+        raise ValueError("call compliant_baseline first so the staging has a feasible start")
+
+    table = allocation.copy()
+    start = table["compliant_inr"]
+    table["proposed_inr"] = start + fraction * (table["proposed_inr"] - start)
+    table["proposed_share"] = table["proposed_inr"] / total_inr
+    table["change_inr"] = table["proposed_inr"] - table["baseline_inr"]
+    table["change_pct"] = table["change_inr"] / table["baseline_inr"]
+    table["discretionary_inr"] = table["proposed_inr"] - start
+    table["stage_fraction"] = fraction
+
+    if abs(table["proposed_inr"].sum() - total_inr) > TOTAL_TOLERANCE_INR:
+        raise AssertionError("a staged allocation does not preserve the total budget")
+    below = table.loc[table["proposed_share"] < table["lower_inr"] / total_inr - SHARE_TOLERANCE]
+    above = table.loc[table["proposed_share"] > table["upper_inr"] / total_inr + SHARE_TOLERANCE]
+    if not below.empty or not above.empty:
+        raise AssertionError(
+            "a staged allocation left the S10 box: " + ", ".join(below["channel"].tolist() + above["channel"].tolist())
+        )
+    return table
+
+
+def staged_frontier(
+    curves: pd.DataFrame,
+    allocation: pd.DataFrame,
+    *,
+    total_inr: float,
+    multipliers: pd.DataFrame,
+    scenario: str,
+    fractions: Sequence[float] | None = None,
+    elasticity_spread: float = 0.10,
+    margin_spread: float = 0.10,
+    n_draws: int = 1000,
+    seed: int = 42,
+    target_confidence: float = 0.90,
+    p05_materiality: float = 0.01,
+) -> tuple[pd.DataFrame, float]:
+    """P9.11: how far along the recommended shift can we go before it stops being the safer bet?
+
+    Every intermediate allocation is scored on the **same paired parameter draws**, so the curve of
+    confidence against distance travelled is a like-for-like comparison. The reference point is
+    always the **status quo** (today's mix), so ``share_beats_baseline`` answers the question the
+    reader actually has: does this plan beat what we do now?
+
+    ``fraction = 0`` is the minimum **compliant** plan, not the status quo, because today's mix breaks
+    the 8% floor and cannot be a legal starting point (`compliant_baseline`). The gap between
+    ``uplift at 0`` and ``uplift at 1`` is therefore the discretionary part, which is the part a
+    staged rollout is choosing between.
+
+    Returns the frontier table and the chosen fraction.
+    """
+    if fractions is None:
+        fractions = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
+
+    channels = list(curves["channel"])
+    compliant = compliant_baseline(allocation, total_inr=total_inr)
+    draws = parameter_draws(
+        curves,
+        elasticity_spread=elasticity_spread,
+        margin_spread=margin_spread,
+        n_draws=n_draws,
+        seed=seed,
+    )
+    multiplier = (
+        multipliers.loc[multipliers["scenario"] == scenario]
+        .set_index("channel")
+        .loc[channels, "multiplier"]
+        .to_numpy(dtype=float)
+    )
+    baseline_spend = (
+        compliant.set_index("channel").loc[channels, "baseline_share"].to_numpy(dtype=float)
+        * total_inr
+    )
+    baseline_values = evaluate_allocation(draws, baseline_spend, level_scale=multiplier)
+
+    rows: list[dict[str, Any]] = []
+    for fraction in fractions:
+        staged = staged_allocation(compliant, fraction, total_inr=total_inr)
+        spend = (
+            staged.set_index("channel").loc[channels, "proposed_share"].to_numpy(dtype=float)
+            * total_inr
+        )
+        values = evaluate_allocation(draws, spend, level_scale=multiplier)
+        uplift = values - baseline_values
+        mean_uplift = float(np.mean(uplift))
+        moved = float(np.abs(spend - baseline_spend).sum() / 2.0)
+        rows.append(
+            {
+                "fraction_of_shift": float(fraction),
+                "uplift_mean_inr": mean_uplift,
+                "uplift_p05_inr": float(np.quantile(uplift, 0.05)),
+                "uplift_p50_inr": float(np.median(uplift)),
+                "uplift_p95_inr": float(np.quantile(uplift, 0.95)),
+                "share_beats_baseline": float(np.mean(uplift > 0)),
+                "spend_moved_inr": moved,
+                "uplift_per_rupee_moved": safe_divide(mean_uplift, moved),
+            }
+        )
+
+    table = pd.DataFrame(rows)
+    table["meets_target_confidence"] = table["share_beats_baseline"] >= target_confidence
+    qualifying = table.loc[table["meets_target_confidence"], "fraction_of_shift"]
+
+    # Declared selection rule, fixed before the numbers are looked at (P9.11):
+    #   1. take the largest fraction that reaches the confidence target;
+    #   2. if none does, take the most efficient fraction whose 5th percentile is **materially** better
+    #      than the minimum compliant plan's — better by at least `p05_materiality` of that plan's own
+    #      expected uplift, so a knife-edge difference in the bootstrap cannot decide the budget;
+    #   3. otherwise take 0 — execute the compliance move and buy evidence before moving further.
+    compliance_p05 = float(table.loc[table["fraction_of_shift"] == 0.0, "uplift_p05_inr"].iloc[0])
+    compliance_mean = float(table.loc[table["fraction_of_shift"] == 0.0, "uplift_mean_inr"].iloc[0])
+    materiality = p05_materiality * abs(compliance_mean)
+    if not qualifying.empty:
+        chosen = float(qualifying.max())
+        reason = (
+            f"largest fraction reaching {target_confidence:.0%} confidence "
+            f"({float(table.loc[table['fraction_of_shift'] == chosen, 'share_beats_baseline'].iloc[0]):.1%} of draws)"
+        )
+    else:
+        upside_safe = table.loc[
+            (table["fraction_of_shift"] > 0.0)
+            & (table["uplift_p05_inr"] >= compliance_p05 + materiality)
+        ]
+        if not upside_safe.empty:
+            best = upside_safe.sort_values("uplift_per_rupee_moved", ascending=False).iloc[0]
+            chosen = float(best["fraction_of_shift"])
+            reason = (
+                "no fraction reached the confidence target; took the most efficient fraction whose "
+                f"5th percentile beats the compliant plan by at least {materiality:,.0f} INR"
+            )
+        else:
+            chosen = 0.0
+            reason = (
+                f"no fraction reached the {target_confidence:.0%} confidence target and no further "
+                f"move improves the 5th percentile by a material {materiality:,.0f} INR, so only the "
+                "compliance move is recommended"
+            )
+
+    table["chosen"] = np.isclose(table["fraction_of_shift"], chosen)
+    table.attrs["compliant"] = compliant
+    table.attrs["selection_reason"] = reason
+    table.attrs["confidence_target_met"] = bool(not qualifying.empty)
+    table.attrs["p05_materiality_inr"] = materiality
+    return table, chosen
+
+
+def sensitivity_grid(
+    *,
+    base_allocation: AllocationResult,
+    total_inr: float,
+    variants: Sequence[tuple[str, str, pd.DataFrame, pd.DataFrame, float]],
+) -> pd.DataFrame:
+    """P9.11: re-solve under each alternative assumption and compare the resulting plan.
+
+    Each variant is ``(group, label, curves)``. The point is not that one solve is "right" — it is
+    that the reader can see how far the **plan** moves when a defensible assumption changes. A
+    recommendation is only worth making if the direction survives; if the shares swing wildly across
+    defensible variants, the honest answer is a smaller shift.
+
+    ``share_l1_from_base`` is half the total absolute share movement from the base plan (so 1.0 means
+    every channel moved by 100% of its share, i.e. completely different plans), and
+    ``same_direction_channels`` counts channels whose sign of change agrees with the base plan.
+
+    Each variant carries its own feasible set, because the ``no 8% floor`` variant is a different
+    constraint system rather than a different curve.
+    """
+    base = base_allocation.allocation.set_index("channel")
+    base_direction = np.sign(base["change_inr"]).reindex(base.index)
+
+    rows: list[dict[str, Any]] = []
+    for group, label, curves, variant_bounds, variant_floor in variants:
+        result = optimise_allocation(curves, total_inr=total_inr, bounds=variant_bounds)
+        constraint_report(result.allocation, total_inr=total_inr, floor=variant_floor)
+        proposed = result.allocation.set_index("channel")["proposed_share"]
+        movement = float((proposed - base["proposed_share"]).abs().sum())
+        direction = np.sign(result.allocation.set_index("channel")["change_inr"])
+        rows.append(
+            {
+                "group": group,
+                "variant": label,
+                "total_inr": float(result.allocation["proposed_inr"].sum()),
+                "expected_outcome_inr": result.expected_outcome_inr,
+                "uplift_inr": result.uplift_inr,
+                "uplift_pct": result.uplift_pct,
+                "share_l1_from_base": movement / 2.0,
+                "max_share_move": float((proposed - base["proposed_share"]).abs().max()),
+                "same_direction_channels": int(
+                    (direction.reindex(base_direction.index) == base_direction).sum()
+                ),
+                "binding_upper": int((result.allocation["binding"] == "upper bound").sum()),
+                "binding_lower": int((result.allocation["binding"] == "lower bound").sum()),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def build_variants(
+    *,
+    channel_region: pd.DataFrame,
+    campaign_day: pd.DataFrame,
+    touchpoint: pd.DataFrame,
+    orders: pd.DataFrame,
+    history: pd.DataFrame,
+    spend_history: pd.DataFrame,
+    credits: pd.DataFrame,
+    panel: pd.DataFrame,
+    weekly: pd.DataFrame,
+    curves: pd.DataFrame,
+    shares: pd.Series,
+    bounds: pd.DataFrame,
+    window_start: Any,
+    band: float = 0.30,
+    floor: float = 0.08,
+) -> tuple[list[tuple[str, str, pd.DataFrame, pd.DataFrame, float]], pd.DataFrame]:
+    """P9.11: build every alternative curve set the sensitivity grid needs.
+
+    Six groups of variants, each changing **one** defensible assumption and leaving the rest alone:
+
+    * ``objective`` — refit and recalibrate on return-adjusted revenue and on gross revenue.
+    * ``attribution`` — rebuild the credited outcome series under linear and last-touch credit.
+    * ``spend of record`` — use the finance mart without cross-filling the 12 incomplete days.
+    * ``missing spend`` — drop the incomplete channel-days instead of substituting for them.
+    * ``curve family`` — a logarithmic curve with the same anchor and the same local elasticity.
+    * ``elasticity`` — pin the declared elasticity at 0.50 and at 0.95 (the ceiling is 0.85).
+    * ``constraint`` — remove the 8% floor, which is the one non-economic constraint in play.
+
+    The constraint variant is returned with its own bounds because it changes the feasible set, so
+    the caller must solve it against those bounds rather than the base ones.
+    """
+    variants: list[tuple[str, str, pd.DataFrame, pd.DataFrame, float]] = []
+    described: list[dict[str, Any]] = []
+
+    def record(
+        group: str,
+        label: str,
+        table: pd.DataFrame,
+        target: str,
+        note: str,
+        *,
+        variant_bounds: pd.DataFrame | None = None,
+        variant_floor: float = floor,
+    ) -> None:
+        variants.append(
+            (group, label, table, bounds if variant_bounds is None else variant_bounds, variant_floor)
+        )
+        described.append(
+            {
+                "group": group,
+                "variant": label,
+                "target": target,
+                "note": note,
+                "channels": len(table),
+                "base_outcome_inr": float(table["base_outcome_inr"].sum()),
+                "mean_declared_elasticity": float(table["declared_elasticity"].mean()),
+            }
+        )
+
+    # 1. Objective choice -----------------------------------------------------
+    for column, label in (
+        ("return_adjusted_revenue_inr", "return-adjusted revenue"),
+        ("gross_revenue_inr", "gross revenue"),
+    ):
+        alt = calibrate_curve_levels(
+            fit_response_curves(weekly, target=column, n_boot=60),
+            panel,
+            target=column,
+            window_start=window_start,
+        )
+        record("objective", label, alt, column, "refit and recalibrated on the alternative measure")
+
+    # 2. Attribution method ---------------------------------------------------
+    for method in ("linear", "last_touch"):
+        alt_credits = credited_money(touchpoint, orders, method=method)
+        alt_panel = channel_day_outcomes(alt_credits, spend_history)
+        alt_weekly = weekly_panel(alt_panel, channel_region_daily=channel_region)
+        alt = calibrate_curve_levels(
+            fit_response_curves(alt_weekly, n_boot=60), alt_panel, window_start=window_start
+        )
+        record(
+            "attribution",
+            method.replace("_", " "),
+            alt,
+            "return_adjusted_contribution_margin_inr",
+            "credited outcome series rebuilt under the alternative method",
+        )
+
+    # 3. Spend of record ------------------------------------------------------
+    nofill_history, _ = spend_of_record(history, campaign_day, fill_incomplete=False)
+    nofill_panel = channel_day_outcomes(credits, nofill_history)
+    nofill_weekly = weekly_panel(nofill_panel, channel_region_daily=channel_region)
+    nofill = calibrate_curve_levels(
+        fit_response_curves(nofill_weekly, n_boot=60), nofill_panel, window_start=window_start
+    )
+    record(
+        "spend of record",
+        "finance mart, no cross-fill",
+        nofill,
+        "return_adjusted_contribution_margin_inr",
+        "12 incomplete channel-days keep their understated mart total",
+    )
+
+    # 4. Missing-spend treatment ---------------------------------------------
+    incomplete_keys = nofill_history.loc[
+        nofill_history["mart_incomplete"], ["performance_date", "channel"]
+    ]
+    dropped = nofill_panel.merge(
+        incomplete_keys.assign(_drop=True),
+        on=["performance_date", "channel"],
+        how="left",
+        validate="one_to_one",
+    )
+    dropped = dropped.loc[dropped["_drop"].isna()].drop(columns="_drop")
+    dropped_weekly = weekly_panel(dropped, channel_region_daily=channel_region)
+    drop_curves = calibrate_curve_levels(
+        fit_response_curves(dropped_weekly, n_boot=60), dropped, window_start=window_start
+    )
+    record(
+        "missing spend",
+        "drop the incomplete channel-days",
+        drop_curves,
+        "return_adjusted_contribution_margin_inr",
+        f"excludes {len(incomplete_keys)} channel-days rather than substituting spend",
+    )
+
+    # 5. Curve family ---------------------------------------------------------
+    log_curves = calibrate_curve_levels(curves, panel, window_start=window_start, family="log")
+    record(
+        "curve family",
+        "logarithmic",
+        log_curves,
+        "return_adjusted_contribution_margin_inr",
+        "same anchor and same local elasticity, faster diminishing returns",
+    )
+
+    # 6. Elasticity -----------------------------------------------------------
+    for value in (0.50, 0.95):
+        pinned = calibrate_curve_levels(
+            curves.assign(declared_elasticity=value), panel, window_start=window_start
+        )
+        record(
+            "elasticity",
+            f"{value:.2f}",
+            pinned,
+            "return_adjusted_contribution_margin_inr",
+            "declared elasticity pinned, level recalibrated to the same anchor",
+        )
+
+    # 7. The 8% floor ---------------------------------------------------------
+    no_floor_bounds = budget_bounds(shares, band=band, floor=0.0)
+    record(
+        "constraint",
+        "no 8% floor",
+        curves.copy(),
+        "return_adjusted_contribution_margin_inr",
+        "same curves and bounds except the 8% floor is removed",
+        variant_bounds=no_floor_bounds,
+        variant_floor=0.0,
+    )
+
+    description = pd.DataFrame(described)
+    description.attrs["no_floor_bounds"] = no_floor_bounds
+    return variants, description
+
+
+def uplift_decomposition(
+    allocation: pd.DataFrame,
+    curves: pd.DataFrame,
+    *,
+    total_inr: float,
+) -> pd.DataFrame:
+    """P9.12: split the total uplift into per-channel parts that add up **exactly**.
+
+    For a separable objective the change is ``sum_c [f_c(proposed_c) - f_c(baseline_c)]``, so the parts
+    sum to the total with no residual — which is asserted, not hoped for. This is what lets the report
+    say honestly that Email contributes more uplift than the total: it does, because the other
+    channels give some back.
+
+    ``share_of_total_uplift`` is reported for readability but can exceed 1 or be negative, and that is
+    the point — a share column that never exceeded 1 would be hiding the giveaway.
+    """
+    channels = list(allocation["channel"])
+    proposed = allocation.set_index("channel")["proposed_inr"]
+    baseline = allocation.set_index("channel")["baseline_inr"]
+
+    rows: list[dict[str, Any]] = []
+    for channel in channels:
+        single = curves.loc[curves["channel"] == channel]
+        at_proposed = curve_value(single, pd.Series({channel: float(proposed[channel])}))
+        at_baseline = curve_value(single, pd.Series({channel: float(baseline[channel])}))
+        rows.append(
+            {
+                "channel": channel,
+                "baseline_inr": float(baseline[channel]),
+                "proposed_inr": float(proposed[channel]),
+                "change_inr": float(proposed[channel] - baseline[channel]),
+                "outcome_at_baseline_inr": at_baseline,
+                "outcome_at_proposed_inr": at_proposed,
+                "uplift_contribution_inr": at_proposed - at_baseline,
+            }
+        )
+
+    table = pd.DataFrame(rows)
+    if abs(float(allocation["proposed_inr"].sum()) - total_inr) > TOTAL_TOLERANCE_INR:
+        raise AssertionError("the allocation being decomposed does not preserve the total budget")
+
+    total = float(table["uplift_contribution_inr"].sum())
+    table["share_of_total_uplift"] = table["uplift_contribution_inr"] / total if total else np.nan
+
+    expected = curve_value(curves, allocation.set_index("channel")["proposed_inr"]) - curve_value(
+        curves, allocation.set_index("channel")["baseline_inr"]
+    )
+    if abs(total - expected) > TOTAL_TOLERANCE_INR:
+        raise AssertionError(
+            f"per-channel decomposition sums to {total:,.2f} but the total uplift is {expected:,.2f}"
+        )
+    return table.sort_values("uplift_contribution_inr", ascending=False).reset_index(drop=True)
+
+
 def shares_from_table(table: pd.DataFrame, column: str = "spend_inr") -> pd.Series:
     """Channel spend as a share series indexed by channel (ratio of sums, S5)."""
     totals = table.groupby("channel")[column].sum().sort_index()

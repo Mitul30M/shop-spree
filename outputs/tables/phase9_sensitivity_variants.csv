@@ -1,0 +1,11 @@
+group,variant,target,note,channels,base_outcome_inr,mean_declared_elasticity
+objective,return-adjusted revenue,return_adjusted_revenue_inr,refit and recalibrated on the alternative measure,5,6283275.566333333,0.85
+objective,gross revenue,gross_revenue_inr,refit and recalibrated on the alternative measure,5,6876692.705666666,0.85
+attribution,linear,return_adjusted_contribution_margin_inr,credited outcome series rebuilt under the alternative method,5,724911.9698333333,0.85
+attribution,last touch,return_adjusted_contribution_margin_inr,credited outcome series rebuilt under the alternative method,5,708197.88,0.85
+spend of record,"finance mart, no cross-fill",return_adjusted_contribution_margin_inr,12 incomplete channel-days keep their understated mart total,5,719726.5286666667,0.85
+missing spend,drop the incomplete channel-days,return_adjusted_contribution_margin_inr,excludes 71 channel-days rather than substituting spend,5,709195.0453333334,0.85
+curve family,logarithmic,return_adjusted_contribution_margin_inr,"same anchor and same local elasticity, faster diminishing returns",5,719726.5286666667,0.85
+elasticity,0.50,return_adjusted_contribution_margin_inr,"declared elasticity pinned, level recalibrated to the same anchor",5,719726.5286666667,0.5
+elasticity,0.95,return_adjusted_contribution_margin_inr,"declared elasticity pinned, level recalibrated to the same anchor",5,719726.5286666667,0.95
+constraint,no 8% floor,return_adjusted_contribution_margin_inr,same curves and bounds except the 8% floor is removed,5,719726.5286666667,0.85

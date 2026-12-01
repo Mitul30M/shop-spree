@@ -22,6 +22,8 @@ import pandas as pd
 import pytest
 
 from shopsphere.optimisation import (
+    _with_elasticity,
+    curve_outcome_array,
     ELASTICITY_CEILING,
     PAID_CHANNELS,
     TOTAL_TOLERANCE_INR,
@@ -31,10 +33,12 @@ from shopsphere.optimisation import (
     baseline_window,
     bounds_in_inr,
     budget_bounds,
+    build_variants,
     calibrate_curve_levels,
     channel_day_outcomes,
     channel_totals,
     check_bounds_feasible,
+    compliant_baseline,
     constraint_report,
     credited_money,
     credited_outcome_by_region,
@@ -47,14 +51,20 @@ from shopsphere.optimisation import (
     monte_carlo_robustness,
     objective_comparison,
     optimise_allocation,
+    parameter_draws,
     paid_history,
     recommendation_table,
     region_spend_of_record,
     region_table,
     scenario_multipliers,
+    sensitivity_grid,
+    solve_scenarios,
     spend_of_record,
+    staged_allocation,
+    staged_frontier,
     spend_vector,
     tornado_table,
+    uplift_decomposition,
     validate_curves,
     weekly_panel,
 )
@@ -185,7 +195,17 @@ def test_funding_bound_is_rejected_when_the_fraction_is_out_of_range() -> None:
     with pytest.raises(ValueError):
         budget_bounds(shares, band=1.0)
     with pytest.raises(ValueError):
-        budget_bounds(shares, floor=0.0)
+        budget_bounds(shares, floor=1.0)
+    with pytest.raises(ValueError):
+        budget_bounds(shares, floor=-0.1)
+
+
+def test_a_zero_floor_is_allowed_for_the_no_floor_sensitivity() -> None:
+    """P9.11 needs to remove the 8% floor to price it, so floor=0 must be a legal configuration."""
+    shares = pd.Series({"A": 0.6, "B": 0.4})
+    table = budget_bounds(shares, floor=0.0).set_index("channel")
+    assert table.loc["A", "lower"] == pytest.approx(0.42)
+    assert table.loc["B", "lower"] == pytest.approx(0.28)
 
 
 # ---------------------------------------------------------------------------
@@ -501,7 +521,12 @@ def test_apply_scenario_moves_the_level_not_the_shape(
     table = scenario_multipliers(panel, data["calendar"])
     scaled = apply_scenario(calibrated, table, "Festival-surge")
     assert np.allclose(scaled["declared_elasticity"], calibrated["declared_elasticity"])
-    assert (scaled["scale_k"] < calibrated["scale_k"]).all()
+    assert np.allclose(scaled["scale_k"], calibrated["scale_k"])
+    assert (scaled["level_multiplier"] < 1.0).all()
+    # At the anchor f_c(S0) = base_outcome_c, so the scenario multiplies each channel's outcome exactly.
+    anchor = calibrated.set_index("channel")["base_spend_inr"]
+    expected = float((scaled["level_multiplier"] * calibrated["base_outcome_inr"]).sum())
+    assert curve_value(scaled, anchor) == pytest.approx(expected, rel=1e-12)
 
 
 def test_apply_scenario_rejects_an_unknown_scenario(
@@ -628,12 +653,193 @@ def test_recommendation_table_carries_a_range_and_a_binding_constraint(
         calibrated, result.allocation, bounds=bounds, total_inr=TOTAL_PAID_SPEND,
         multipliers=table, scenarios=["Festival-surge"], n_draws=30,
     )
+    compliant = compliant_baseline(result.allocation, total_inr=TOTAL_PAID_SPEND)
+    staged = staged_allocation(compliant, 0.0, total_inr=TOTAL_PAID_SPEND)
     recommendation = recommendation_table(
-        result.allocation, calibrated, total_inr=TOTAL_PAID_SPEND,
-        robustness=summary, scenario="Festival-surge",
+        staged, calibrated, total_inr=TOTAL_PAID_SPEND,
+        robustness=summary, scenario="Festival-surge", target=result.allocation,
     )
     assert len(recommendation) == len(PAID_CHANNELS)
     assert recommendation["proposed_share"].sum() == pytest.approx(1.0)
-    assert set(recommendation["binding"]) <= {"lower bound", "upper bound", "interior"}
-    assert (recommendation["binding"] != "interior").any()
+    assert set(recommendation["target_binding"]) <= {"lower bound", "upper bound", "interior"}
+    assert (recommendation["target_binding"] != "interior").any()
     assert recommendation["expected_uplift_range_inr"].notna().all()
+    # The four plans must be distinguishable: today's mix, the legal minimum, the target.
+    assert recommendation["compliant_inr"].sum() == pytest.approx(TOTAL_PAID_SPEND, abs=1.0)
+    assert recommendation["target_inr"].sum() == pytest.approx(TOTAL_PAID_SPEND, abs=1.0)
+    assert not np.allclose(recommendation["compliant_inr"], recommendation["baseline_inr"])
+
+
+# ---------------------------------------------------------------------------
+# P9.08 to P9.12 — scenarios, the floor correction, staging, and the decomposition
+# ---------------------------------------------------------------------------
+def test_scenarios_share_one_total_and_all_pass_the_audit(
+    calibrated: pd.DataFrame, bounds: pd.DataFrame, panel: pd.DataFrame, data: dict[str, pd.DataFrame]
+) -> None:
+    table = scenario_multipliers(panel, data["calendar"])
+    results, comparison = solve_scenarios(
+        calibrated, table, total_inr=TOTAL_PAID_SPEND, bounds=bounds,
+        scenarios=["Baseline", "Conservative", "Festival-surge"],
+    )
+    assert set(results) == {"Baseline", "Conservative", "Festival-surge"}
+    assert comparison["total_inr"].round(2).nunique() == 1
+    assert comparison["total_inr"].iloc[0] == pytest.approx(TOTAL_PAID_SPEND, abs=1.0)
+    for result in results.values():
+        constraint_report(result.allocation, total_inr=TOTAL_PAID_SPEND)
+
+
+def test_the_current_mix_breaks_the_floor(
+    calibrated: pd.DataFrame, bounds: pd.DataFrame
+) -> None:
+    """Today's plan is not feasible under its own rules, which is why a compliant step exists."""
+    result = optimise_allocation(calibrated, total_inr=TOTAL_PAID_SPEND, bounds=bounds)
+    compliant = compliant_baseline(result.allocation, total_inr=TOTAL_PAID_SPEND)
+
+    below = compliant.loc[compliant["below_floor_at_baseline"], "channel"].tolist()
+    assert below == ["Display", "Email"]
+    assert compliant.loc[compliant["below_floor_at_baseline"], "baseline_share"].lt(
+        compliant.loc[compliant["below_floor_at_baseline"], "compliant_share"]
+    ).all()
+
+
+def test_compliant_baseline_is_feasible_and_minimal(
+    calibrated: pd.DataFrame, bounds: pd.DataFrame
+) -> None:
+    result = optimise_allocation(calibrated, total_inr=TOTAL_PAID_SPEND, bounds=bounds)
+    compliant = compliant_baseline(result.allocation, total_inr=TOTAL_PAID_SPEND)
+
+    assert compliant["compliant_inr"].sum() == pytest.approx(TOTAL_PAID_SPEND, abs=1.0)
+    # It must obey the box it is projected onto.
+    lower = compliant["lower_inr"] / TOTAL_PAID_SPEND
+    upper = compliant["upper_inr"] / TOTAL_PAID_SPEND
+    assert (compliant["compliant_share"] >= lower - 1e-9).all()
+    assert (compliant["compliant_share"] <= upper + 1e-9).all()
+    # Minimality: no other feasible plan is closer in Euclidean distance to today's shares.
+    distance = float(np.sum((compliant["compliant_share"] - compliant["baseline_share"]) ** 2))
+    rng = np.random.default_rng(0)
+    for _ in range(200):
+        draw = rng.dirichlet(np.ones(len(compliant)))
+        if (draw >= lower.to_numpy() - 1e-12).all() and (draw <= upper.to_numpy() + 1e-12).all():
+            assert float(np.sum((draw - compliant["baseline_share"].to_numpy()) ** 2)) >= distance - 1e-12
+
+
+def test_staged_allocation_stays_inside_the_box_at_every_fraction(
+    calibrated: pd.DataFrame, bounds: pd.DataFrame
+) -> None:
+    result = optimise_allocation(calibrated, total_inr=TOTAL_PAID_SPEND, bounds=bounds)
+    compliant = compliant_baseline(result.allocation, total_inr=TOTAL_PAID_SPEND)
+    for fraction in (0.0, 0.25, 0.5, 0.75, 1.0):
+        staged = staged_allocation(compliant, fraction, total_inr=TOTAL_PAID_SPEND)
+        assert staged["proposed_inr"].sum() == pytest.approx(TOTAL_PAID_SPEND, abs=1.0)
+        assert (staged["proposed_share"] >= staged["lower_inr"] / TOTAL_PAID_SPEND - 1e-9).all()
+        assert (staged["proposed_share"] <= staged["upper_inr"] / TOTAL_PAID_SPEND + 1e-9).all()
+    with pytest.raises(ValueError):
+        staged_allocation(compliant, 1.5, total_inr=TOTAL_PAID_SPEND)
+
+
+def test_every_draw_reproduces_the_observed_margin_at_todays_spend(
+    calibrated: pd.DataFrame,
+) -> None:
+    """Guards the Jensen trap: an elasticity draw must re-anchor the level, not just the exponent."""
+    draws = parameter_draws(calibrated, n_draws=25, seed=7)
+    anchor = calibrated.set_index("channel")["base_spend_inr"]
+    for draw in range(25):
+        stressed = _with_elasticity(draws["parts"], draws["elasticity"][draw])
+        value = float(
+            np.sum(
+                curve_outcome_array(
+                    stressed["family"], anchor.to_numpy(), stressed["scale_k"],
+                    stressed["elasticity"], stressed["log_slope"], stressed["base_spend"],
+                    stressed["base_outcome"], np.ones(len(anchor)),
+                )
+            )
+        )
+        assert value == pytest.approx(float(calibrated["base_outcome_inr"].sum()), rel=1e-12)
+
+
+def test_staged_frontier_states_its_selection_rule(
+    calibrated: pd.DataFrame, bounds: pd.DataFrame, panel: pd.DataFrame, data: dict[str, pd.DataFrame]
+) -> None:
+    result = optimise_allocation(calibrated, total_inr=TOTAL_PAID_SPEND, bounds=bounds)
+    multipliers = scenario_multipliers(panel, data["calendar"])
+    frontier, chosen = staged_frontier(
+        calibrated, result.allocation, total_inr=TOTAL_PAID_SPEND, multipliers=multipliers,
+        scenario="Baseline", n_draws=40, seed=11,
+    )
+    assert 0.0 <= chosen <= 1.0
+    assert frontier["fraction_of_shift"].is_monotonic_increasing
+    assert (frontier["uplift_p05_inr"] <= frontier["uplift_p50_inr"]).all()
+    assert (frontier["uplift_p50_inr"] <= frontier["uplift_p95_inr"]).all()
+    # Fraction 0 must be the compliant minimum, not the status quo: today's mix is not legal.
+    assert frontier["fraction_of_shift"].iloc[0] == 0.0
+    assert frontier["spend_moved_inr"].iloc[0] > 0.0
+    chosen_rows = frontier.loc[frontier["chosen"]]
+    assert len(chosen_rows) == 1
+    assert float(chosen_rows["fraction_of_shift"].iloc[0]) == pytest.approx(chosen)
+    assert isinstance(frontier.attrs["selection_reason"], str) and frontier.attrs["selection_reason"]
+    assert "compliant" in frontier.attrs and len(frontier.attrs["compliant"]) == len(PAID_CHANNELS)
+    # A frontier that reaches the confidence target must take the largest qualifying fraction.
+    if frontier.attrs["confidence_target_met"]:
+        qualifying = frontier.loc[frontier["meets_target_confidence"], "fraction_of_shift"]
+        assert chosen == pytest.approx(float(qualifying.max()))
+
+
+def test_uplift_decomposition_sums_exactly(
+    calibrated: pd.DataFrame, bounds: pd.DataFrame
+) -> None:
+    result = optimise_allocation(calibrated, total_inr=TOTAL_PAID_SPEND, bounds=bounds)
+    table = uplift_decomposition(result.allocation, calibrated, total_inr=TOTAL_PAID_SPEND)
+    assert table["uplift_contribution_inr"].sum() == pytest.approx(result.uplift_inr, abs=1.0)
+    assert set(table["channel"]) == set(PAID_CHANNELS)
+    # A rank-one channel contribution can exceed the total; the column must be allowed to do that.
+    assert table["share_of_total_uplift"].sum() == pytest.approx(1.0)
+
+
+def test_log_family_is_concave_and_passes_through_the_anchor(
+    calibrated: pd.DataFrame, panel: pd.DataFrame
+) -> None:
+    log_curves = calibrate_curve_levels(calibrated, panel, window_start=WINDOW_START, family="log")
+    anchor = log_curves.set_index("channel")["base_spend_inr"]
+    assert curve_value(log_curves, anchor) == pytest.approx(
+        float(log_curves["base_outcome_inr"].sum()), rel=1e-12
+    )
+    # Same local elasticity at the anchor, so the two families agree in slope there.
+    for channel in log_curves["channel"]:
+        power_row = calibrated.loc[calibrated["channel"] == channel]
+        log_row = log_curves.loc[log_curves["channel"] == channel]
+        spend = float(power_row["base_spend_inr"].iloc[0])
+        assert marginal_return(log_row, pd.Series({channel: spend})).iloc[0] == pytest.approx(
+            marginal_return(power_row, pd.Series({channel: spend})).iloc[0], rel=1e-9
+        )
+    # And returns fall faster than the power law above the anchor. Everything else is held at its
+    # base spend so only the curve family differs.
+    channel = log_curves["channel"].iloc[0]
+    base = log_curves.set_index("channel")["base_spend_inr"].copy()
+    above = base.copy()
+    above[channel] = base[channel] * 1.2
+    assert curve_value(log_curves, above) < curve_value(calibrated, above)
+
+
+def test_sensitivity_grid_covers_every_declared_family(
+    calibrated: pd.DataFrame, bounds: pd.DataFrame, panel: pd.DataFrame, weekly: pd.DataFrame,
+    credits: pd.DataFrame, spend_day: pd.DataFrame, data: dict[str, pd.DataFrame],
+) -> None:
+    result = optimise_allocation(calibrated, total_inr=TOTAL_PAID_SPEND, bounds=bounds)
+    variants, description = build_variants(
+        channel_region=data["channel_region"], campaign_day=data["campaign"],
+        touchpoint=data["touchpoint"], orders=data["orders"],
+        history=paid_history(data["channel_region"]),
+        spend_history=spend_of_record(paid_history(data["channel_region"]), data["campaign"])[0],
+        credits=credits, panel=panel, weekly=weekly, curves=calibrated,
+        shares=channel_totals(spend_day).set_index("channel")["share"],
+        bounds=bounds, window_start=WINDOW_START,
+    )
+    grid = sensitivity_grid(base_allocation=result, total_inr=TOTAL_PAID_SPEND, variants=variants)
+    assert set(grid["group"]) == {
+        "objective", "attribution", "spend of record", "missing spend",
+        "curve family", "elasticity", "constraint",
+    }
+    assert len(grid) == len(variants) == len(description)
+    assert grid["total_inr"].round(2).nunique() == 1
+    assert grid["same_direction_channels"].between(0, len(PAID_CHANNELS)).all()
+    assert (grid["same_direction_channels"] >= 4).all()

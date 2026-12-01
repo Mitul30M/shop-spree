@@ -1,0 +1,14 @@
+check,value,requirement,passed
+Baseline: all six S10 rules hold,6,6 of 6,True
+Baseline: total spend_inr equals the baseline total,6454094.509999999,"6,454,094.51 +/- 1",True
+Conservative: all six S10 rules hold,6,6 of 6,True
+Conservative: total spend_inr equals the baseline total,6454094.509999999,"6,454,094.51 +/- 1",True
+Festival-surge: all six S10 rules hold,6,6 of 6,True
+Festival-surge: total spend_inr equals the baseline total,6454094.509999999,"6,454,094.51 +/- 1",True
+scenario totals are identical to each other,1,1 distinct total,True
+region plan reconstructs the channel budgets,6454094.509999999,"6,454,094.51 +/- 1",True
+no guardrail-flagged region receives more money,7.275957614183426e-12,<= 0,True
+every sensitivity variant keeps the total and the box,1,1 distinct total,True
+recommendation shares sum to 1,1.0,1.0,True
+uplift decomposition sums to the total uplift,73543.24335346547,equals curve_value(proposed) - curve_value(baseline),True
+a robustness position is stated (target met or staged plan chosen),"chosen fraction 1.00, target met True","chosen fraction in [0, 1] with a recorded reason",True
