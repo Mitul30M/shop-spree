@@ -1,0 +1,26 @@
+ THE DECISION Split the budget by the rule you already broke, then fix the measurement ₹73,543.24 expected return-adjusted contribution margin per quarter, from reallocating the same total spend –  Fixed budget: ₹64.54 lakh of paid spend_inr, the last 90 observed days.
+–  93% of that gain is the mandatory 8% floor correction, not optimisation.
+–  Platforms overstate conversions by 58.5%: budget decisions cannot rest on them.
+–  Discount-led personalisation converts more but earns less. Synthetic data. Credited margin is attribution, not causal lift.  WHY THE NUMBERS CANNOT BE TRUSTED Platform dashboards overstate conversions by 58.5% -17,203 conversions claimed by platforms that no paid-channel order can support ₹1.64 crore of revenue reported by platforms that finance cannot find –  29,412 claimed against 12,209 paid-channel journey orders.
+–  11,355 of the claim is view-through credit alone (38.6%).
+–  Platform-to-journey ratio runs 2.09x to 3.84x by channel.
+–  Nothing is rescaled to force agreement: the gap and its drivers are shown. Source: phase4_waterfall.csv, phase4_gap_drivers.csv. Units: conversions and INR gross revenue.  ATTRIBUTION One attribution rule, three methods, the same ranking –  Declared method: position-based credit (40% first touch, 40% last touch, 20% middle).
+–  Last touch is degenerate here: it equals the purchase channel on all 20,343 orders.
+–  Linear and last-touch change no channel's rank; they move a channel by up to 21%.
+–  Ranking is robust at the top (Email first, Display second) and not at the bottom.
+–  Every paid channel is below 1.0 credited contribution ROAS: Email 0.47, Affiliate 0.09. 0.1115 portfolio credited contribution ROAS: margin per rupee of spend_inr 3 attribution methods tested; none changes a channel's rank Sources: phase4_method_comparison.csv, phase9_objectives.csv.  PERSONALISATION Personalisation: content earns, the discount spends ₹8,879.26 content: return-adjusted margin per 1,000 consenting customers -₹647.58 offer: return-adjusted margin per 1,000 consenting customers –  Both convert: content +1.19pp, offer +2.01pp.
+–  The offer gives away ₹91,899.50 per 1,000 in extra discount and lowers order value.
+–  The offer's margin interval includes zero; the content interval excludes it.
+–  Randomised and balanced (largest |SMD| 0.028), but only for the 71.8% of customers who consented. Source: phase5_secondary_outcomes.csv, phase5_estimate_ladder.csv. 75,000 customers, CONSENT = Yes only.  EARLY-JOURNEY MODEL The conversion model is not deployable yet 0.8834 test PR-AUC of the frozen model, a generator artefact 0.4547 test PR-AUC with the two structural features removed: the honest number –  The frozen decision on test is exactly 'number of prior events <= 2'.
+–  All 519 missed converters have exactly three prior events.
+–  Honest ROC-AUC is 0.7289, not the headline 0.9107.
+–  Four used features drifted beyond the PSI alert threshold.
+–  Use it as a worked example of leakage control, not as a targeting engine. Source: phase8_test_metrics.csv, phase8_honest_ablation.csv, phase8_psi.csv.  BUDGET Same budget, three scenarios, one answer –  Total paid spend_inr held at ₹6,454,094.51 in every scenario.
+–  Email and Display to the 8% floor; Paid Search, Paid Social and Affiliate fund it.
+–  Uplift ₹73,543.24 Baseline, ₹72,677.58 Conservative, ₹66,573.71 Festival-surge.
+–  93% of it is the mandatory floor correction.
+–  100% of 1,000 paired draws beat today's mix, with a positive 5th percentile. ₹73,543.24 per quarter, return-adjusted contribution margin 93% of which is the 8% floor correction, not optimisation Source: phase9_scenario_comparison.csv, phase9_staged_frontier.csv. Festival-surge is a what-if: the next quarter may contain no festival days.  WHAT TO DO Three actions, three owners, three tests Action Owner Impact / quarter Success test (2027-04-15) Rebalance paid budget to the floor the current plan breaks Head of Performance Marketing ₹49,031.70 to ₹98,318.34 Email at least 0.30 One attribution of record, then a holdout test before the next reallocation Head of Finance Analytics ₹0.00 to ₹98,318.34 Reported revenue within 2% of the finance close (against 16.87% today) Stop paying for discount-led personalisation; keep the content-led version Product Lead, Personalisation ₹4,353.71 to ₹1.20 lakh At least ₹139.01 per consenting customer (control ₹130.13 plus half the measured lift) Ranges measure different things and are not additive. Full evidence in report/recommendations.md.  RISKS AND NEXT STEPS What could go wrong, and what we still do not know –  The elasticity assumption sets the size: moving it from 0.50 to 0.90 moves the uplift from INR 37.5k to INR 79.5k.
+–  Email's advantage is credited margin under one rule; a holdout test may not confirm it.
+–  Removing the offer loses conversion volume: that is a business choice, not a measurement one.
+–  Checkout is the largest funnel leak (8,999 journeys) and the next diagnostic project.
+–  Consent bias, 4.2% anonymous events and synthetic data bound every conclusion. Next: holdout test read at the end of the first quarter, then re-derive the curves on post-compliance spend before the next reallocation.

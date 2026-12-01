@@ -1,0 +1,38 @@
+[
+  {
+    "figure": "phase3_funnel.png",
+    "caption": "Figure B1. Journey funnel from impression to purchase, 120,000 journeys. Units: count of journeys; no money. Takeaway: 8,999 of 29,342 checkouts never complete."
+  },
+  {
+    "figure": "phase4_waterfall.png",
+    "caption": "Figure C1. The platform-to-finance waterfall. Units: conversions (counts), no money. Takeaway: 58.5% of what platforms claim does not correspond to a paid-channel order."
+  },
+  {
+    "figure": "phase4_roas_comparison.png",
+    "caption": "Figure C2. Platform ROAS against journey gross ROAS and journey contribution ROAS by channel. Units: rupees of revenue or contribution margin per rupee of spend_inr. Takeaway: platform ROAS overstates every channel, most of all Display."
+  },
+  {
+    "figure": "phase5_estimate_ladder.png",
+    "caption": "Figure D1. Conversion estimates as the consent and covariate corrections are applied, with 95% intervals. Units: conversion rate (dimension-free); no money. Takeaway: the corrected estimates overlap the naive ones, so the bias is smaller than the noise."
+  },
+  {
+    "figure": "phase5_secondary_outcomes.png",
+    "caption": "Figure D2. Secondary outcomes per 1,000 consenting customers with bootstrap intervals. Units: INR of gross revenue, contribution margin, return-adjusted margin and discount. Takeaway: the offer raises discount and lowers order value; content raises margin."
+  },
+  {
+    "figure": "phase8_drift.png",
+    "caption": "Figure E1. Feature drift between development and test, with PSI alert thresholds. Units: population stability index (dimension-free); no money. Takeaway: four used features moved materially even though ranking held."
+  },
+  {
+    "figure": "phase9_response_curves.png",
+    "caption": "Figure F1. Weekly spend_inr against weekly credited return-adjusted contribution margin, with the declared curve. Units: thousand INR per week on both axes. Takeaway: the declared curve is nearly straight because the data cannot support a curvature estimate."
+  },
+  {
+    "figure": "phase9_scenarios.png",
+    "caption": "Figure F2. Proposed share and change against today's mix, by scenario. Units: share of spend_inr and percentage change in spend_inr. Takeaway: the rules fix the top of the plan; the scenarios move the middle."
+  },
+  {
+    "figure": "phase9_staged_frontier.png",
+    "caption": "Figure F3. Uplift against how far the plan travels from the compliant minimum, and the share of draws beating today's mix. Units: thousand INR of return-adjusted contribution margin. Takeaway: 93% of the value arrives with the mandatory floor correction."
+  }
+]

@@ -40,7 +40,7 @@ The three ranges are **not additive into a single promise**: they measure differ
 
 **Expected impact: ₹49,032 to ₹98,318 per quarter** (midpoint ₹73,438).
 
-_Basis:_ Return-adjusted contribution margin per quarter, at the fixed total budget. Low and high are the 5th and 95th percentiles of 1,000 paired parameter draws; the midpoint is the deterministic solve.
+_Basis:_ Return-adjusted contribution margin per quarter, at the fixed total budget. Low and high are the 5th and 95th percentiles of 1,000 paired parameter draws. The midpoint is the mean of those draws, which sits about INR 100 below the deterministic solve of INR 73,543 — the two agree to within 0.2%.
 
 _Assumptions:_
 

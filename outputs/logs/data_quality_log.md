@@ -606,3 +606,59 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Why: a hand-written recommendation drifts from its evidence the first time a number is corrected. Every rupee figure in the document is now an interpolation of a Phase 3–9 artefact, and `tests/test_gate_p10.py` re-derives those figures from the same artefacts and fails if the document disagrees.
 - Impact: the document carries the decision, the evidence with file-level citations, the impact range with its assumptions, the owner role, the risks with a stop condition, the dated success test and an explicit *cannot claim* section for each of the three. It states that the data is synthetic, that consent bias bounds the personalisation estimate, and that the three ranges are not additive.
 - Evidence: `report/recommendations.md`, `notebooks/phase-10-recommendations.ipynb`, `tests/test_gate_p10.py::test_every_cited_source_file_exists`
+
+### DQ-079 | Phase 11 | deliverables | DECISION
+- What: The **analysis report is generated**, not written by hand. `scripts/build_deliverables.py` assembles it with reportlab from the Phase 1–10 artefacts, in the same spirit as the Phase 8 model card (`DQ-048`), and writes `outputs/deliverables/ShopSphere_Report.pdf`.
+- Rows affected: none — documentation over 120,000 journeys, 20,343 orders and the Phase 9 budget tables. **28 pages in total, of which 9 are main body and 19 are appendix**, inside the 15-page main-body limit.
+- Why generated: a hand-written report drifts from its evidence the first time a number is corrected. Every rupee figure and every percentage in the report is read from a CSV the earlier phases produced, so a correction to a phase propagates to the report by re-running the build.
+- Impact: the report covers every section the brief prescribes — executive summary, data and quality (A), funnel/cohorts/segments (B), attribution and reconciliation (C), experiments (D), conversion model (E), budget (F), recommendations (G) and limitations and ethics — plus an appendix with the cleaned data dictionary, the full data-quality log, the extra tables behind sections F and G, and references. Nine charts, each with a title, stated units, a named money type and a one-line takeaway.
+- Evidence: `outputs/deliverables/ShopSphere_Report.pdf`, `outputs/deliverables/report_page_limits.json`, `outputs/deliverables/figure_captions.json`
+
+### DQ-080 | Phase 11 | deliverables | DECISION
+- What: **`reportlab` 5.1.3 was added to the environment** to produce the report PDF, pinned in `requirements.txt` and declared in `pyproject.toml`. No PDF toolchain (pandoc, LaTeX, wkhtmltopdf) was available in the environment, and adding one would have made reproduction depend on a system install rather than on the Python environment.
+- Rows affected: none — dependency change only.
+- Why this is logged: AGENTS section 13.6 says to choose an equivalent that keeps reproducibility, record it in `requirements.txt` and note it. `reportlab` is pure Python, pinned, and installs from the same index as every other dependency, so a fresh environment reproduces the deliverable with `uv sync`.
+- Impact: the build is a single command, `uv run python scripts/build_deliverables.py`, and it fails loudly if any size limit or ledger check fails. The base-14 PDF fonts have no rupee sign, so DejaVu is registered from the fonts matplotlib already ships — which is why the rupee figures render rather than showing a missing-glyph box.
+- Evidence: `requirements.txt`, `pyproject.toml`, `tests/test_gate_p11.py::test_requirements_are_pinned`
+
+### DQ-081 | Phase 11 | deliverables | CORRECTION
+- What: **Ledger coverage of the report and deck went from 80% to 100%** across 130 money and percentage claims. Nineteen ledger rows were added for figures the analysis had published but never recorded, and one matcher gap was fixed.
+- Rows affected: 19 new rows in `outputs/logs/numbers_ledger.csv` (N-0154 onwards); 0 claims in the documents were wrong on inspection.
+- Why: `P11.08` requires every number in the report and deck to exist in the ledger with its source file. The missing rows were all **Phase 3–5** figures — Display and Paid Search spend, the add-to-cart share, the view-through share, the per-1,000 personalisation results, the zero-cost break-even, and the cost of contacting nobody — because the ledger had been built mainly from Phases 7–10.
+- Impact: the matcher also had to learn Indian shorthand. A document that says "₹1.64 crore" is quoting 16,445,678 with rounding, so compact-unit claims are compared at a looser tolerance than exact rupee figures; without that, four correct figures failed as if they were invented.
+- Evidence: `outputs/deliverables/ledger_gaps.csv` (empty), `outputs/deliverables/DELIVERABLES.md`, `tests/test_gate_p11.py::test_every_published_figure_is_in_the_ledger`
+
+### DQ-082 | Phase 11 | deliverables | DISCREPANCY
+- What: **Two defects in the report's prose were found by the ledger check and fixed.**
+- Rows affected: two sentences; no numbers changed in any table.
+- Why: (1) the executive summary described the platform gap as "a -58.5% over-claim", which contradicts itself — the over-claim is +58.5%, and 58.5% of the *claim* is unsupported; (2) the consenting share was computed as `53,824 / 150,000 = 35.9%` because the denominator summed the consent table's own Total row, so the correct 71.8% was understated by exactly the double count.
+- Impact: both are exactly the class of error a generated document is supposed to prevent, and both were caught because the ledger carries the true value (0.7177 for consent, the over-claim figure for the gap) and refused to match the prose. The first sentence now reads that "58.5% of the claim is unsupported"; the second now reads 71.8%. The `consenting_share` helper excludes the Total row explicitly and is unit-tested through the gate.
+- Evidence: `outputs/deliverables/report_text.txt`, `outputs/tables/phase5_consent_structure.csv`, `outputs/logs/numbers_ledger.csv`
+
+### DQ-083 | Phase 11 | deliverables | DECISION
+- What: The **executive deck is eight slides**, one message each, following the prescribed storyline: the decision and the answer; why platform numbers cannot be trusted; the attribution view; personalisation; the early-journey model; the budget recommendation across three scenarios; the three actions with owner, impact and success test; and risks with next steps.
+- Rows affected: 8 slides, inside the 6-to-8 limit.
+- Why eight and not six: the brief's suggested storyline names eight messages, and each of the three deletions that would have fitted six — dropping attribution, dropping the model caveat or dropping risks — removes either the evidence for the budget decision or the honesty about what the model is worth. The model slide exists specifically to stop the 0.8834 headline being quoted on its own.
+- Impact: every slide states a claim rather than a label, and the three-action slide carries the owner, the rupee range and the success threshold in a single table so the deck can be read without the report. The deck's figures are the same artefacts as the report's, so the two cannot disagree.
+- Evidence: `outputs/deliverables/ShopSphere_Deck.pptx`, `outputs/deliverables/deck_text.txt`, `tests/test_gate_p11.py::test_deck_has_one_message_per_slide`
+
+### DQ-084 | Phase 11 | deliverables | DECISION
+- What: The **predictions table is delivered with its schema and its threshold provenance**: `ShopSphere_Predictions.csv` (9,275 rows, one per test journey), `decision_threshold.json` and `PREDICTIONS_SCHEMA.md`.
+- Rows affected: 9,275 rows; `journey_id` verified unique.
+- Why a schema document: the predictions file is only useful to someone who did not build it. The schema lists every column with its dtype, null count and an example, states the frozen threshold and model version, and says how to use the file — threshold on `predicted_probability` at exactly the frozen value and do not re-tune.
+- Impact: the schema also carries the limits that travel with the file: the frozen decision is equivalent to `n_events_so_far <= 2`, precision of 1.000 is a generator artefact, so any cost saving derived from the file is an upper bound, and the threshold sits on an identical-cost plateau. A reader cannot use the file without meeting those caveats.
+- Evidence: `outputs/deliverables/ShopSphere_Predictions.csv`, `outputs/deliverables/decision_threshold.json`, `outputs/deliverables/PREDICTIONS_SCHEMA.md`
+
+### DQ-085 | Phase 11 | deliverables | DECISION
+- What: **Size limits are measured from the produced files, not asserted from a constant.** Page count is read from the PDF's page objects, slide count from the presentation object model, and model-card length from the file's lines. The build fails if any limit is exceeded.
+- Rows affected: 3 limits checked per build — report main body ≤ 15 pages (measured 9), deck 6 to 8 slides (measured 8), model card ≤ 130 lines (measured 113).
+- Why: a constant in a test proves only that someone typed it. Measuring the artefact proves the artefact. The report's main-body/additional split is recorded as the page on which the appendix marker is drawn during the build, so the boundary cannot drift from the document.
+- Impact: the brief's page limit applies to the main body, and the appendix is 19 pages of data dictionary and full data-quality log. Quoting "28 pages" as the report length would be accurate but would misrepresent the limit, so both numbers are reported and only the main body is tested against 15.
+- Evidence: `outputs/deliverables/report_page_limits.json`, `src/shopsphere/deliverables.py`, `tests/test_gate_p11.py::test_report_main_body_within_page_limit`
+
+### DQ-086 | Phase 11 | deliverables | DECISION
+- What: **All deliverables are written to `outputs/deliverables/`** as requested, with a manifest that names each of the six and the supporting files.
+- Rows affected: 7 delivered files plus supporting artefacts (report text, deck text, figure captions, ledger gaps, page limits).
+- Why a manifest: the brief asks for six deliverables and this phase produces them from a pipeline, so the reader needs one page that says what exists, where it is, how big it is and whether it met its limit — rather than inferring it from a directory listing.
+- Impact: `DELIVERABLES.md` lists the six with paths and sizes, the three size checks with measured values and pass/fail, the ledger coverage result, and the supporting files. The gate re-checks all of it.
+- Evidence: `outputs/deliverables/DELIVERABLES.md`, `tests/test_gate_p11.py::test_deliverables_manifest_lists_all_six`

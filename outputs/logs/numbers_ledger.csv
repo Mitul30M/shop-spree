@@ -152,3 +152,22 @@ N-0150,7,checks,"Consistency checks against S10, S11, S12, P10.04 and the limita
 N-0151,193,lines,Length of the generated recommendations document (P10.06),outputs/tables/phase10_language_audit.csv,10,2026-12-01
 N-0152,0,occurrences,Banned causal phrases in the recommendations document after the S6 audit (P10.05),outputs/tables/phase10_language_audit.csv,10,2026-12-01
 N-0153,3,occurrences,"Required qualifier phrases in the recommendations document, satisfying the S6 audit (P10.05)",outputs/tables/phase10_language_audit.csv,10,2026-12-01
+N-0154,16445678.0,INR,Platform-attributed revenue that exceeds actual gross revenue over the period (P4 gap drivers),outputs/tables/phase4_gap_drivers.csv,11,2026-12-01
+N-0155,0.3861,share,Share of platform-claimed conversions that is view-through credit (P4 gap drivers),outputs/tables/phase4_gap_drivers.csv,11,2026-12-01
+N-0156,0.3835,share,Share of orders that would land in the wrong channel-region-day under an IST business-date basis (P4 gap drivers),outputs/tables/phase4_gap_drivers.csv,11,2026-12-01
+N-0157,171591.98,INR,Difference between the finance mart and campaign ledger on paid spend over the period (P4 gap drivers),outputs/tables/phase4_gap_drivers.csv,11,2026-12-01
+N-0158,0.4016,share,Share of journeys reaching add_to_cart in the journey funnel (P3),outputs/tables/phase3_funnel_overall.csv,11,2026-12-01
+N-0159,4294495.83,INR,"Display spend_inr over the full period, the lowest-converting paid channel (P3 channel operating)",outputs/tables/phase3_channel_operating.csv,11,2026-12-01
+N-0160,23582847.79,INR,Paid Search spend_inr over the full period (P3 channel operating),outputs/tables/phase3_channel_operating.csv,11,2026-12-01
+N-0161,0.4151,share,Paid-channel journey orders as a share of platform-claimed conversions (P4 waterfall),outputs/tables/phase4_waterfall.csv,11,2026-12-01
+N-0162,8879.255414,INR,"Content-led personalisation lift in return-adjusted margin per 1,000 consenting customers, interval excludes zero (P5)",outputs/tables/phase5_secondary_outcomes.csv,11,2026-12-01
+N-0163,647.5781,INR,"Discount-led offer effect on return-adjusted margin per 1,000 consenting customers, interval includes zero (P5)",outputs/tables/phase5_secondary_outcomes.csv,11,2026-12-01
+N-0164,91899.495723,INR,"Extra discount the discount-led offer releases per 1,000 consenting customers (P5)",outputs/tables/phase5_secondary_outcomes.csv,11,2026-12-01
+N-0165,8262.86492,INR,"Content-led personalisation margin per 1,000 after a zero delivery cost, the only cost point where it clears (P5 breakeven)",outputs/tables/phase5_breakeven.csv,11,2026-12-01
+N-0166,61630.06,INR,Test cost of contacting nobody at the frozen threshold (P8 cost table),outputs/tables/phase8_cost_test.csv,11,2026-12-01
+N-0167,0.4329,share,Paid Search proposed share of paid spend at the constrained optimum (P9 optimum),outputs/tables/phase9_optimum.csv,11,2026-12-01
+N-0168,37438.38,INR,"Uplift when the declared elasticity is moved to 0.50, the low end of the tornado (P9 tornado)",outputs/tables/phase9_tornado.csv,11,2026-12-01
+N-0169,79472.83,INR,"Uplift when the declared elasticity is moved to 0.90, the high end of the tornado (P9 tornado)",outputs/tables/phase9_tornado.csv,11,2026-12-01
+N-0170,73438.1025,INR,"Mean uplift of the full constrained optimum across 1,000 paired draws, the midpoint quoted in the recommendations (P9 staged frontier)",outputs/tables/phase9_staged_frontier.csv,11,2026-12-01
+N-0171,139.01,INR,Success threshold for the personalisation recommendation: return-adjusted margin per consenting customer in the content arm (P10),outputs/tables/phase10_recommendations.csv,11,2026-12-01
+N-0172,0.7177,share,"Share of customers who consented to personalisation, 53,824 of 75,000 (P5 consent structure)",outputs/tables/phase5_consent_structure.csv,11,2026-12-01
