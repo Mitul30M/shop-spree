@@ -8,11 +8,11 @@ Phase 1-10 artefact; nothing is typed by hand.
 | # | Deliverable | Path | Size |
 |---|---|---|---|
 | A | Clean data and analysis notebooks | `notebooks/` | — (notebooks) |
-| B | Analysis report | `outputs/deliverables/ShopSphere_Report.pdf` | 1,265 KB |
+| B | Analysis report | `outputs/deliverables/ShopSphere_Report.pdf` | 1,266 KB |
 | C | Executive deck | `outputs/deliverables/ShopSphere_Deck.pptx` | 41 KB |
 | D | Predictions table and threshold | `outputs/deliverables/ShopSphere_Predictions.csv` | 1,264 KB |
 | E | Model card | `outputs/deliverables/ShopSphere_Model_Card.md` | 6 KB |
-| F | Data-quality log | `outputs/deliverables/ShopSphere_Data_Quality_Log.md` | 121 KB |
+| F | Data-quality log | `outputs/deliverables/ShopSphere_Data_Quality_Log.md` | 123 KB |
 
 ## Size checks against the brief
 
