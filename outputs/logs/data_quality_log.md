@@ -251,7 +251,7 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Evidence: `data/cleaned/model_table.parquet`, `outputs/tables/phase6_eligibility.csv`, `phase6_censoring.csv`, `phase6_split_summary.csv`
 
 ### DQ-031 | Phase 6 | journey | DISCREPANCY
-- What: **55.37% of test customers already appear in train or validation**, so the test period is only partly out-of-sample at the customer level.
+- What: **55.36% of test customers already appear in train or validation**, so the test period is only partly out-of-sample at the customer level.
 - Rows affected: 4,639 of 8,379 identified test customers; 4,936 of 8,900 identified test journeys (55.5%). Validation is similar (51.96% of its customers seen in train).
 - Why: customers repeat across the 24-month window, and the split is temporal rather than customer-based. A temporal split keeps the model honest about *time* but not about *identity*.
 - Impact:
@@ -275,8 +275,38 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Evidence: `outputs/tables/phase7_nonlinear.csv`, `visualizations/phase7_model_comparison.png`
 
 ### DQ-034 | Phase 7 | journey | DECISION
-- What: P7.03 imbalance comparison on LightGBM: (i) none, (ii) `scale_pos_weight = negatives/positives` (≈3.033), (iii) 1:1 random undersampling **inside train only**. Decision rule: treat PR-AUC differences below **0.002** as noise, then choose the best-calibrated variant (lowest ECE, then Brier).
+- What: P7.03 imbalance comparison on LightGBM: (i) none, (ii) `scale_pos_weight = negatives/positives` (≈3.035), (iii) 1:1 random undersampling **inside train only**. Decision rule: treat PR-AUC differences below **0.002** as noise, then choose the best-calibrated variant (lowest ECE, then Brier).
 - Rows affected: 55,955 train rows (13,867 positives, 42,088 negatives); undersampling keeps 27,734 rows (all positives plus an equal number of negatives); 9,083 validation rows are never resampled.
 - Why: Class weighting and undersampling change the effective prior. They can raise recall at a fixed threshold while inflating predicted probabilities, so ranking and calibration must be read together. The 0.002 tolerance prevents a negligible PR-AUC edge from justifying a large probability distortion.
 - Impact: PR-AUC none 0.8974 / class_weight 0.8975 / undersample 0.8963. Mean predicted probability 0.2475 / 0.3198 / 0.3386 against an observed validation rate of 0.2455. ECE 0.0073 / 0.0744 / 0.0933. **Chosen strategy: none.** Reweighting and undersampling are rejected for this dataset: no meaningful ranking lift, clear calibration cost, and undersampling discards half the train rows. If more recall is needed, move the calibrated threshold (P7.06) rather than reweighting. Calibration remains mandatory (P7.05).
 - Evidence: `outputs/tables/phase7_imbalance.csv`, `visualizations/phase7_imbalance_calibration.png`, `tests/test_training.py`
+
+### DQ-035 | Phase 7 | journey | CORRECTION
+- What: Three corrections to the P7.01–P7.03 work merged as PR #1, found on review.
+  1. **Break-even threshold.** `cost_curve` reported `theoretical_threshold = C / (C + M)`, but its own cost function (`C × intervened + M × missed_positives`) implies `C / M`. The two coincide when one term dominates, which is why the toy test could not catch it, but they diverge by orders of magnitude in the range P7.06 will use.
+  2. **A test that could never pass.** `test_cost_curve_chooses_all_when_action_is_cheap` asserted that "intervene on all" is optimal when the action is cheap. With separable scores that is never true: dropping a negative saves the action cost for free. Replaced by a property test (cheap action ⇒ broad intervention and cost far below "none"), a constant-score case where "intervene on all" genuinely is optimal, and a regression test that pins `C / M` against `C / (C + M)`.
+  3. **Two rounding errors.** Test-customer overlap written as 55.37% is 55.36% (4,639 / 8,379 = 55.3646%); `scale_pos_weight` written as ≈3.033 is ≈3.035 (42,088 / 13,867 = 3.0351).
+  In addition, the classification metrics were moved from `src/shopsphere/modelling.py` to `src/shopsphere/metrics.py`, where `AGENTS.md` §4.5 requires every formula, and re-exported so callers are unaffected.
+- Rows affected: none — no data changed. The break-even correction changes a **decision input**, not a row count.
+- Why: at the P7.06 base case (action ₹50, assumed incremental effect 5%, observed contribution margin **₹553.34** per order ⇒ M = ₹27.67) the ratio `C/M` is **1.81**, i.e. no journey clears the bar and the correct rule is "intervene on nobody". The old formula reported **0.644**, which would have justified contacting ~36% of traffic. A wrong threshold here is not a cosmetic error; it is the recommendation.
+- Impact: P7.06 must be evaluated with the corrected formula. Because `threshold_sensitivity` already reported the correct ratio in its `cost_ratio` column, the uncorrected table would have contradicted itself — evidence that the two columns measure the same quantity and must agree. The P7.01–P7.03 conclusions (logistic benchmark, non-linear models do not beat it, imbalance strategy `none`) are unaffected: none of them depends on the cost curve.
+- Evidence: `src/shopsphere/modelling.py` (`cost_curve`, `structural_benchmark`), `src/shopsphere/metrics.py`, `tests/test_training.py`, `notebooks/phase-7-modelling.ipynb`
+
+### DQ-036 | Phase 7 | journey | DECISION
+- What: P7.01 now reports the **honest benchmark** next to the headline: the identical logistic specification with the two structural journey-position features removed (`n_events_so_far`, `time_since_first_event_minutes`), plus a customer-clustered interval.
+- Rows affected: 9,083 validation journeys (2,230 positives, 24.55%) for both feature sets; no rows dropped.
+- Why: `DQ-029` showed those two features encode the label by construction, and `DQ-031` showed that half the validation customers are already known from train. Phase 7 inherited neither caveat in its evidence, so a reader of P7.01–P7.03 would have concluded that ROC-AUC 0.9241 / PR-AUC 0.9009 is model skill.
+- Impact: The defensible figures are **ROC-AUC 0.7589** and **PR-AUC 0.5054** (Brier 0.1546); the headline pair must never appear without them. The artefact costs **0.1652 ROC-AUC and 0.3955 PR-AUC**. The clustered interval on the headline is **[0.9165, 0.9325]** (300 customer-level draws). The P7.02 *ranking* survives — the artefact is in the feature matrix, so it inflates every family alike — but the *level* quoted in every downstream deliverable must be the honest one.
+- Evidence: `outputs/tables/phase7_honest_benchmark.csv`, `notebooks/phase-7-modelling.ipynb`
+
+### DQ-037 | Phase 7 | journey | DISCREPANCY
+- What: Re-running the Phase 7 notebook on macOS / Python 3.14 changed the **XGBoost and Random Forest** validation metrics in the fourth decimal. LightGBM and HistGradientBoosting reproduced exactly, as did every P7.01 and P7.03 figure.
+- Rows affected: none — 9,083 validation journeys, 2,230 positives for all four families. Only the model outputs moved.
+- Measured drift (Windows run → macOS re-run): XGBoost ROC-AUC **0.9175 → 0.9159**, PR-AUC 0.8948 → 0.8948, Brier 0.04881 → 0.04883. Random Forest ROC-AUC **0.91706 → 0.91703**, PR-AUC 0.895517 → 0.895507, Brier 0.055222 → 0.055312, ECE 0.05837 → 0.05867.
+- Why: both estimators sum tree outputs in thread-completion order, and the summation order depends on the library build and the platform's threading. Random Forest also drifts by ~3e-16 **within one process** at `n_jobs=-1`, which is enough to fail a bit-for-bit comparison but not enough to change a rounded report figure.
+- Fix: Random Forest is pinned to `n_jobs=1` (8.8s against 1.8s — worth it for S9). XGBoost is left multi-threaded and the residual platform sensitivity is documented, because pinning it would not remove cross-platform float differences, only hide them. `tests/test_training.py::test_nonlinear_families_are_deterministic_on_re_run` now guards in-process reproducibility.
+- Impact:
+  - The artefacts carry **this run's** values, so `DQ-033`'s quoted XGBoost (0.9175) and Random Forest (0.9171) ROC-AUC figures are superseded by this entry. The ordering is unchanged, and now consistent between metrics: HistGradientBoosting 0.8993/0.9211 > LightGBM 0.8974/0.9199 > Random Forest 0.8955/0.9170 > XGBoost 0.8948/0.9159, with logistic still ahead at 0.9009 PR-AUC.
+  - Numbers must never be compared **across platforms** in this project. Phase 8's test evaluation and the model card quote a single run each, regenerated from the manifest in `outputs/models/`.
+  - It is a further argument for the primary model being one whose numbers a reviewer can regenerate exactly: `scikit-learn` HistGradientBoosting or LightGBM.
+- Evidence: `outputs/tables/phase7_nonlinear.csv`, `src/shopsphere/modelling.py` (`make_classifier`), `tests/test_training.py`

@@ -25,14 +25,18 @@ from sklearn.compose import ColumnTransformer
 from sklearn.frozen import FrozenEstimator
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (
-    average_precision_score,
-    brier_score_loss,
-    log_loss,
-    roc_auc_score,
-)
+from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+# Metric formulas live in ``shopsphere.metrics`` (AGENTS.md §4.5). They are re-exported here
+# so callers can keep importing them from the module that uses them.
+from shopsphere.metrics import (  # noqa: F401  (re-export)
+    classification_metrics,
+    expected_calibration_error,
+    reliability_table,
+    wilson_interval,
+)
 
 SEED = 42
 
@@ -803,23 +807,33 @@ def grouped_bootstrap_auc(
     Journeys from the same customer are not independent, and 55% of test customers also
     appear in train. Resampling journeys would understate the interval; resampling customers
     keeps the dependence intact.
+
+    Row positions are indexed by customer once, then each draw gathers them directly. The
+    earlier version rebuilt a boolean mask per sampled customer per draw, which cost about
+    2.6 minutes for 300 draws on validation. The draw *sequence* is unchanged, so the
+    interval is bit-identical to the one recorded in Phase 6.
     """
-    y_true = np.asarray(y_true)
-    scores = np.asarray(scores)
+    y_true = np.asarray(y_true).astype(int)
+    scores = np.asarray(scores, dtype=float)
     groups = np.asarray(groups)
 
     point = float(roc_auc_score(y_true, scores))
-    frame = pd.DataFrame({"y": y_true, "score": scores, "group": groups})
-    unique_groups = frame["group"].dropna().unique()
+
+    # one positional index per customer, built in order of first appearance so the sampled
+    # sequence matches ``DataFrame["group"].dropna().unique()``
+    group_column = pd.Series(groups)
+    labels, uniques = pd.factorize(group_column)
+    positions = {group: np.flatnonzero(labels == code) for code, group in enumerate(uniques)}
 
     rng = np.random.default_rng(seed)
     draws = []
     for _ in range(n_boot):
-        sample = rng.choice(unique_groups, size=len(unique_groups), replace=True)
-        picked = pd.concat([frame.loc[frame["group"] == g] for g in sample])
-        if picked["y"].nunique() < 2:
+        sample = rng.choice(uniques, size=len(uniques), replace=True)
+        picked = np.concatenate([positions[group] for group in sample])
+        y_draw = y_true[picked]
+        if y_draw.min() == y_draw.max():
             continue
-        draws.append(roc_auc_score(picked["y"], picked["score"]))
+        draws.append(roc_auc_score(y_draw, scores[picked]))
 
     draws = np.asarray(draws)
     return {
@@ -860,6 +874,11 @@ def sensitive_feature_ablation(
 #: Phase 7 development may only read these two periods. The test labels are sealed until P8.
 DEV_SPLITS: tuple[str, str] = ("train", "validation")
 
+#: The two features that encode the synthetic generator's event template rather than behaviour
+#: (DQ-029). Kept as an explicit constant so the honest benchmark cannot drift from the
+#: feature list by accident.
+STRUCTURAL_FEATURES: tuple[str, str] = ("n_events_so_far", "time_since_first_event_minutes")
+
 #: Non-linear model keys named in PLAN.md P7.02.
 NONLINEAR_MODELS: tuple[str, ...] = (
     "lightgbm",
@@ -881,70 +900,6 @@ def development_rows(frame: pd.DataFrame, split: str) -> pd.DataFrame:
             "The test period is sealed until Phase 8 (S8)."
         )
     return frame.loc[frame["split"] == split]
-
-
-def classification_metrics(y_true: Any, probabilities: Any) -> dict[str, float | int]:
-    """PR-AUC, ROC-AUC, Brier and log-loss for predicted probabilities.
-
-    PR-AUC is the primary ranking metric because the positive class is ~25%, and Brier /
-    log-loss report probability quality. A single-class sample is a reporting error for a
-    Phase 7 model, so the AUCs are returned as ``NaN`` rather than 0.
-    """
-    y = np.asarray(y_true).astype(int)
-    p = np.asarray(probabilities, dtype=float)
-    if y.shape != p.shape:
-        raise ValueError(f"shape mismatch: y {y.shape} vs probabilities {p.shape}")
-    if len(y) == 0:
-        raise ValueError("no rows to score")
-
-    result: dict[str, float | int] = {
-        "n": int(len(y)),
-        "positives": int(y.sum()),
-        "prevalence": float(y.mean()),
-    }
-    if len(np.unique(y)) < 2:
-        result["pr_auc"] = float("nan")
-        result["roc_auc"] = float("nan")
-    else:
-        result["pr_auc"] = float(average_precision_score(y, p))
-        result["roc_auc"] = float(roc_auc_score(y, p))
-    result["brier"] = float(brier_score_loss(y, p))
-    result["log_loss"] = float(log_loss(y, p, labels=[0, 1]))
-    return result
-
-
-def reliability_table(y_true: Any, probabilities: Any, *, n_bins: int = 10) -> pd.DataFrame:
-    """Observed vs predicted conversion by probability bin (calibration evidence)."""
-    y = np.asarray(y_true).astype(int)
-    p = np.asarray(probabilities, dtype=float)
-    edges = np.linspace(0.0, 1.0, n_bins + 1)
-    index = np.clip(np.digitize(p, edges[1:-1], right=True), 0, n_bins - 1)
-
-    rows: list[dict[str, float | int]] = []
-    for bucket in range(n_bins):
-        mask = index == bucket
-        if not mask.any():
-            continue
-        rows.append(
-            {
-                "bin_lower": float(edges[bucket]),
-                "bin_upper": float(edges[bucket + 1]),
-                "n": int(mask.sum()),
-                "mean_predicted": float(p[mask].mean()),
-                "observed_rate": float(y[mask].mean()),
-            }
-        )
-
-    table = pd.DataFrame(rows)
-    table["abs_gap"] = (table["mean_predicted"] - table["observed_rate"]).abs()
-    table["weight"] = table["n"] / len(y)
-    return table
-
-
-def expected_calibration_error(y_true: Any, probabilities: Any, *, n_bins: int = 10) -> float:
-    """Weighted mean absolute gap between predicted and observed rates (ECE)."""
-    table = reliability_table(y_true, probabilities, n_bins=n_bins)
-    return float((table["abs_gap"] * table["weight"]).sum())
 
 
 def _fit_pipeline(
@@ -1006,6 +961,68 @@ def reference_baselines(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, np
         "logistic regression": logistic_scores,
     }
     return table, curves
+
+
+def structural_benchmark(
+    frame: pd.DataFrame, *, n_boot: int = 300, seed: int = SEED
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """P7.01's honest companion: the same logistic model without the generator artefact.
+
+    ``DQ-029`` established that every non-converting journey reaches its first ``product_view``
+    on exactly the 3rd event, while converters reach it on the 1st, 2nd or 3rd. Two event
+    position features therefore encode the label by construction, and they lift validation AUC
+    from 0.7589 to 0.9241 without any behavioural content.
+
+    Reporting only the inflated number would misrepresent the model, so Phase 7 reports both,
+    with a customer-clustered interval on the headline (55% of validation customers also appear
+    in train — `DQ-031`).
+    """
+    train = development_rows(frame, "train")
+    validation = development_rows(frame, "validation")
+    y_validation = validation["converted_within_7d"].astype(int)
+
+    reduced = [feature for feature in MODEL_FEATURES if feature not in STRUCTURAL_FEATURES]
+    feature_sets = {
+        "all allowed features": list(MODEL_FEATURES),
+        "without the 2 structural features": reduced,
+    }
+
+    rows = []
+    scores: dict[str, np.ndarray] = {}
+    for name, features in feature_sets.items():
+        pipeline = _fit_pipeline(
+            train, LogisticRegression(max_iter=2000, random_state=seed), features=features
+        )
+        predicted = _score(pipeline, validation, features=features)
+        rows.append(
+            {
+                "feature_set": name,
+                "n_features": len(features),
+                **classification_metrics(y_validation, predicted),
+                "ece": expected_calibration_error(y_validation, predicted),
+            }
+        )
+        scores[name] = predicted
+
+    table = pd.DataFrame(rows)
+    clustered = grouped_bootstrap_auc(
+        y_validation.to_numpy(),
+        scores["all allowed features"],
+        validation["customer_id"].fillna("anonymous").to_numpy(),
+        n_boot=n_boot,
+        seed=seed,
+    )
+
+    full = float(table.loc[table["feature_set"] == "all allowed features", "roc_auc"].iloc[0])
+    honest = float(table.loc[table["feature_set"] == "without the 2 structural features", "roc_auc"].iloc[0])
+    summary: dict[str, Any] = {
+        "auc_full": full,
+        "auc_without_structural": honest,
+        "auc_drop": full - honest,
+        "structural_features": list(STRUCTURAL_FEATURES),
+        "clustered_ci": clustered,
+    }
+    return table, summary
 
 
 def make_classifier(
@@ -1087,7 +1104,11 @@ def make_classifier(
             n_estimators=400,
             min_samples_leaf=20,
             max_features="sqrt",
-            n_jobs=-1,
+            # Single-threaded on purpose (S9). With ``n_jobs=-1`` the trees are summed in a
+            # thread-dependent order and predictions move by ~3e-16 between runs, which breaks
+            # bit-for-bit reproduction for no measurable speed benefit at this size (8.8s vs
+            # 1.8s). Reproducibility wins.
+            n_jobs=1,
         )
         base.update(overrides)
         base["random_state"] = seed
@@ -1500,6 +1521,12 @@ def cost_curve(
     ``cost = cost_action * intervened + incremental_margin * missed_positives``.
     The incremental margin is what a would-be-buyer contributes **because of** the
     intervention. Costs are in INR; lower is better.
+
+    **Break-even.** Intervening on a journey with conversion probability ``p`` buys
+    ``p * incremental_margin`` of expected margin for a certain ``cost_action_inr``, so the
+    rule intervenes only when ``p > cost_action_inr / incremental_margin_inr``. When that
+    ratio exceeds 1 no journey clears the bar and the optimum is "intervene on nobody", so
+    the threshold is reported clipped to 1 — a probability above 1 is not a threshold.
     """
     y = np.asarray(y_true).astype(int)
     p = np.asarray(probabilities, dtype=float)
@@ -1516,7 +1543,10 @@ def cost_curve(
     negatives = int(len(y) - positives)
     cost_none = incremental_margin_inr * positives
     cost_all = cost_action_inr * len(y)
-    theoretical = cost_action_inr / (cost_action_inr + incremental_margin_inr)
+
+    # Break-even implied by the cost function above: intervene iff p * margin > action.
+    break_even_ratio = cost_action_inr / incremental_margin_inr
+    theoretical = float(min(break_even_ratio, 1.0))
 
     grid = np.unique(
         np.concatenate(([0.0, 1.0, theoretical], np.linspace(0.0, 1.0, n_thresholds)))
@@ -1556,6 +1586,7 @@ def cost_curve(
         "prevalence": float(y.mean()),
         "cost_action_inr": float(cost_action_inr),
         "incremental_margin_inr": float(incremental_margin_inr),
+        "break_even_ratio": float(break_even_ratio),
         "theoretical_threshold": float(theoretical),
         "threshold": float(best["threshold"]),
         "intervened": int(best["intervened"]),

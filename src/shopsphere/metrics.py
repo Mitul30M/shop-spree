@@ -24,9 +24,16 @@ adjusted
 from __future__ import annotations
 
 import math
+from typing import Any
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import (
+    average_precision_score,
+    brier_score_loss,
+    log_loss,
+    roc_auc_score,
+)
 
 NAN = float("nan")
 
@@ -180,3 +187,78 @@ def add_wilson_ci(
     out[f"{rate_column}_ci_low"] = [b[0] for b in bounds]
     out[f"{rate_column}_ci_high"] = [b[1] for b in bounds]
     return out
+
+
+# ---------------------------------------------------------------------------
+# Classification metrics (P7.01)
+# ---------------------------------------------------------------------------
+# Probabilistic classifiers need more than one number: a model can rank well and still quote
+# probabilities you cannot multiply by money. Ranking is reported by PR-AUC (sensitive to the
+# ~25% positive class) and ROC-AUC; probability quality by Brier, log-loss and ECE.
+def classification_metrics(y_true: Any, probabilities: Any) -> dict[str, float | int]:
+    """PR-AUC, ROC-AUC, Brier and log-loss for predicted probabilities.
+
+    PR-AUC is the primary ranking metric because the positive class is ~25%, and Brier /
+    log-loss report probability quality. A single-class sample cannot be ranked, so the AUCs
+    return ``NaN`` rather than 0 — a 0 would read as "perfectly wrong" instead of "not
+    defined" (S5: never turn a missing denominator into a number).
+    """
+    y = np.asarray(y_true).astype(int)
+    p = np.asarray(probabilities, dtype=float)
+    if y.shape != p.shape:
+        raise ValueError(f"shape mismatch: y {y.shape} vs probabilities {p.shape}")
+    if len(y) == 0:
+        raise ValueError("no rows to score")
+
+    result: dict[str, float | int] = {
+        "n": int(len(y)),
+        "positives": int(y.sum()),
+        "prevalence": float(y.mean()),
+    }
+    if len(np.unique(y)) < 2:
+        result["pr_auc"] = float("nan")
+        result["roc_auc"] = float("nan")
+    else:
+        result["pr_auc"] = float(average_precision_score(y, p))
+        result["roc_auc"] = float(roc_auc_score(y, p))
+    result["brier"] = float(brier_score_loss(y, p))
+    result["log_loss"] = float(log_loss(y, p, labels=[0, 1]))
+    return result
+
+
+def reliability_table(y_true: Any, probabilities: Any, *, n_bins: int = 10) -> pd.DataFrame:
+    """Observed vs predicted conversion by probability bin (calibration evidence).
+
+    Empty bins are dropped rather than filled with zero, and each surviving bin carries its
+    share of the sample so :func:`expected_calibration_error` can weight it.
+    """
+    y = np.asarray(y_true).astype(int)
+    p = np.asarray(probabilities, dtype=float)
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    index = np.clip(np.digitize(p, edges[1:-1], right=True), 0, n_bins - 1)
+
+    rows: list[dict[str, float | int]] = []
+    for bucket in range(n_bins):
+        mask = index == bucket
+        if not mask.any():
+            continue
+        rows.append(
+            {
+                "bin_lower": float(edges[bucket]),
+                "bin_upper": float(edges[bucket + 1]),
+                "n": int(mask.sum()),
+                "mean_predicted": float(p[mask].mean()),
+                "observed_rate": float(y[mask].mean()),
+            }
+        )
+
+    table = pd.DataFrame(rows)
+    table["abs_gap"] = (table["mean_predicted"] - table["observed_rate"]).abs()
+    table["weight"] = table["n"] / len(y)
+    return table
+
+
+def expected_calibration_error(y_true: Any, probabilities: Any, *, n_bins: int = 10) -> float:
+    """Weighted mean absolute gap between predicted and observed rates (ECE)."""
+    table = reliability_table(y_true, probabilities, n_bins=n_bins)
+    return float((table["abs_gap"] * table["weight"]).sum())

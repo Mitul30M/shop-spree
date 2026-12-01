@@ -55,3 +55,6 @@ N-0053,0.9009,PR-AUC,"Validation PR-AUC, logistic baseline (P7.01)",outputs/tabl
 N-0054,0.9241,ROC-AUC,"Validation ROC-AUC, logistic baseline (P7.01)",outputs/tables/phase7_baselines.csv,7,2026-11-30
 N-0055,0.8993,PR-AUC,"Validation PR-AUC, best non-linear model at default settings (P7.02)",outputs/tables/phase7_nonlinear.csv,7,2026-11-30
 N-0056,0.0073,ECE,Validation ECE of the chosen imbalance strategy (P7.03),outputs/tables/phase7_imbalance.csv,7,2026-11-30
+N-0057,0.5054,PR-AUC,"Validation PR-AUC, logistic without the 2 structural generator features (honest benchmark, P7.01b)",outputs/tables/phase7_honest_benchmark.csv,7,2026-12-01
+N-0058,0.9165,ROC-AUC,Lower bound of the customer-clustered 95% CI for validation ROC-AUC (P7.01b),outputs/tables/phase7_honest_benchmark.csv,7,2026-12-01
+N-0059,51.96,%,"Validation customers already seen in train, so intervals must be customer-clustered (P7.01b)",outputs/tables/phase6_repeat_customers.csv,7,2026-12-01

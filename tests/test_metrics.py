@@ -8,19 +8,23 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pandas as pd
 import pytest
 
 from shopsphere.metrics import (
     add_wilson_ci,
     average_order_value,
+    classification_metrics,
     contribution_roas,
     cpa,
     ctr,
+    expected_calibration_error,
     margin_per_journey,
     margin_per_order,
     net_order_value,
     rate,
+    reliability_table,
     return_adjusted_revenue,
     roas,
     safe_divide,
@@ -164,3 +168,46 @@ def test_add_wilson_ci_columns() -> None:
     assert out["rate_ci_low"].iloc[0] == pytest.approx(0.4038, abs=1e-4)
     assert out["rate_ci_high"].iloc[0] == pytest.approx(0.5962, abs=1e-4)
     assert math.isnan(out["rate_ci_low"].iloc[1])
+
+
+# ---------------------------------------------------------------------------
+# Classification metrics (P7.01) — these live here, not in the modelling module
+# ---------------------------------------------------------------------------
+def test_classification_metrics_have_a_hand_checkable_case() -> None:
+    metrics = classification_metrics([0, 0, 1, 1], [0.1, 0.4, 0.35, 0.8])
+
+    assert metrics["n"] == 4
+    assert metrics["positives"] == 2
+    assert metrics["prevalence"] == pytest.approx(0.5)
+    assert metrics["roc_auc"] == pytest.approx(0.75)
+    assert metrics["brier"] == pytest.approx(0.158125)
+
+
+def test_classification_metrics_return_nan_not_zero_for_a_single_class() -> None:
+    metrics = classification_metrics([0, 0, 0], [0.1, 0.2, 0.3])
+
+    assert math.isnan(metrics["pr_auc"])
+    assert math.isnan(metrics["roc_auc"])
+    assert metrics["brier"] > 0
+
+
+def test_reliability_table_weights_sum_to_one_and_ece_is_bounded() -> None:
+    rng = np.random.default_rng(42)
+    y = rng.integers(0, 2, size=500)
+    p = rng.uniform(0.0, 1.0, size=500)
+
+    table = reliability_table(y, p)
+
+    assert table["weight"].sum() == pytest.approx(1.0)
+    assert 0.0 <= expected_calibration_error(y, p) <= 1.0
+
+
+def test_metric_formulas_are_exported_from_the_metrics_module() -> None:
+    """S5: metric formulas live in ``metrics.py``; the modelling module only re-exports."""
+    import shopsphere.metrics as metrics_module
+    import shopsphere.modelling as modelling_module
+
+    for name in ("classification_metrics", "reliability_table", "expected_calibration_error"):
+        assert hasattr(metrics_module, name), name
+        # the re-export must be the same object, not a second implementation
+        assert getattr(modelling_module, name) is getattr(metrics_module, name), name
