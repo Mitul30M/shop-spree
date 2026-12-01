@@ -58,3 +58,12 @@ N-0056,0.0073,ECE,Validation ECE of the chosen imbalance strategy (P7.03),output
 N-0057,0.5054,PR-AUC,"Validation PR-AUC, logistic without the 2 structural generator features (honest benchmark, P7.01b)",outputs/tables/phase7_honest_benchmark.csv,7,2026-12-01
 N-0058,0.9165,ROC-AUC,Lower bound of the customer-clustered 95% CI for validation ROC-AUC (P7.01b),outputs/tables/phase7_honest_benchmark.csv,7,2026-12-01
 N-0059,51.96,%,"Validation customers already seen in train, so intervals must be customer-clustered (P7.01b)",outputs/tables/phase6_repeat_customers.csv,7,2026-12-01
+N-0060,0.90081,PR-AUC,"Best val_tune PR-AUC across 30 tuned trials (xgboost trial 24, P7.04)",outputs/models/tuning_log.csv,7,2026-12-01
+N-0061,0.000509,PR-AUC,PR-AUC gap between the frozen logistic benchmark and the best tuned trial (P7.04),outputs/models/tuning_log.csv,7,2026-12-01
+N-0062,0.046377,Brier,Holdout Brier before calibration on the later validation half (P7.05),outputs/tables/phase7_calibration.csv,7,2026-12-01
+N-0063,0.04633,Brier,"Holdout Brier after sigmoid calibration, the frozen calibrator (P7.05)",outputs/tables/phase7_calibration.csv,7,2026-12-01
+N-0064,558.75,INR,"Average contribution margin per order over train-period orders only, margin basis for the intervention threshold (P7.06)",data/cleaned/order.parquet,7,2026-12-01
+N-0065,27.94,INR,Assumed incremental margin per would-be buyer: train-period margin x assumed tau of 5% (P7.06),outputs/models/model_manifest.json,7,2026-12-01
+N-0066,0.8949,probability,"Break-even conversion probability C/M at C = INR 25 and M = INR 27.94, frozen as the intervention threshold (P7.06)",outputs/models/model_manifest.json,7,2026-12-01
+N-0067,2535.04,INR,Validation saving of the threshold rule against intervening on nobody (P7.06),outputs/tables/phase7_cost_curve.csv,7,2026-12-01
+N-0068,0.19,share,Share of the later validation half flagged to intervene at the frozen threshold (P7.06),outputs/predictions/validation_predictions.parquet,7,2026-12-01

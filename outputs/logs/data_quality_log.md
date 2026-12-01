@@ -310,3 +310,39 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
   - Numbers must never be compared **across platforms** in this project. Phase 8's test evaluation and the model card quote a single run each, regenerated from the manifest in `outputs/models/`.
   - It is a further argument for the primary model being one whose numbers a reviewer can regenerate exactly: `scikit-learn` HistGradientBoosting or LightGBM.
 - Evidence: `outputs/tables/phase7_nonlinear.csv`, `src/shopsphere/modelling.py` (`make_classifier`), `tests/test_training.py`
+
+### DQ-038 | Phase 7 | journey | DECISION
+- What: P7.04's search design and the rule that picks the model to freeze, both declared **before** the trials were scored. 10 seeded random draws per family over HistGradientBoosting, LightGBM and XGBoost (30 trials), plus the untuned logistic regression as **trial 0**. Every trial is fitted on train (55,955 journeys) and scored on `val_tune`, the **earlier half** of validation (4,541 journeys, 1 Jan – 15 Feb 2026). The later half (`val_eval`, 4,542 journeys, 15 Feb – 31 Mar 2026) is never used by the search.
+- Selection rule: highest `val_tune` PR-AUC, but any candidate within **0.002** of the best counts as tied (the same tolerance P7.03 used, `DQ-034`); ties break by declared simplicity `logistic_benchmark` < `hist_gradient_boosting` < `lightgbm` < `xgboost`, then by lowest ECE, then Brier.
+- Rows affected: none — no data changed. 31 rows written to the tuning log.
+- Why: the best trial was **XGBoost trial 24 at PR-AUC 0.90081**; the untuned logistic benchmark scored **0.90030**, a gap of **0.000509** — five parts in ten thousand, an order of magnitude inside the noise tolerance. **Nine** of 31 candidates fell inside the band. Selecting XGBoost on that margin would be selecting search noise, and would pay for it in explainability and in cross-platform reproducibility (`DQ-037`).
+- Impact: the frozen model is the **logistic regression benchmark** (28 features), chosen by rule rather than preference. `tests/test_gate_p7.py` re-derives the selection from `tuning_log.csv` and fails if the manifest disagrees. Note that tuning cannot remove the generator artefact in `DQ-029`: it selects *within* the inflated feature space, so the honest ranking level remains ROC-AUC 0.7589 / PR-AUC 0.5054.
+- Evidence: `outputs/models/tuning_log.csv`, `outputs/models/model_manifest.json`, `notebooks/phase-7-modelling.ipynb`
+
+### DQ-039 | Phase 7 | journey | DECISION
+- What: P7.05 calibrates on a **time-ordered half-split of validation**. The calibrator is fit on `val_fit` (4,541 journeys, 1 Jan – 15 Feb 2026) and measured on `val_eval` (4,542 journeys, 15 Feb – 31 Mar 2026). Two methods were compared: Platt scaling (sigmoid) and isotonic regression; selection is by holdout Brier, then ECE.
+- Rows affected: 9,083 validation journeys split 4,541 / 4,542; no rows dropped.
+- Why: fitting and measuring a calibrator on the same rows flatters it, and isotonic regression in particular can memorise a 4,541-row sample. The split is chronological rather than random so the calibration is tested on genuinely later traffic.
+- Impact: raw holdout Brier **0.046377**, ECE **0.002914**, mean prediction **0.2417** against observed **0.2400** — the model was already calibrated to within 0.17 percentage points. **Sigmoid** was chosen: Brier 0.046377 → **0.046330**, ECE → **0.002662**, log-loss 0.18337 → 0.18326. Isotonic halves ECE (0.001573) but **worsens** Brier (0.046497) and inflates log-loss to 0.22034, i.e. it fits noise around an already-linear relationship. The **frozen calibrator is the one measured here** (fit on `val_fit` only), not a better one refit on all of validation once the numbers were known.
+- Evidence: `outputs/tables/phase7_calibration.csv`, `visualizations/phase7_calibration.png`
+
+### DQ-040 | Phase 7 | journey | ASSUMPTION
+- What: P7.06's cost matrix, in INR, for the decision "intervene on this journey at its first product view, or not".
+  - `C` = cost of intervening on one journey = **₹25.00** — **assumed** (message cost plus expected discount on redemption). It is not observed anywhere in the data.
+  - `M` = contribution margin at stake on a would-be buyer = **₹27.9375** = observed train-period average contribution margin per order **₹558.7494** × **assumed incremental effect τ = 5%**. A missed would-be buyer costs the same `M`.
+  - Break-even: intervene iff `p × M > C`, i.e. `p > C / M = 0.8949`.
+- Rows affected: 4,542 holdout journeys (1,090 positives) for the cost curve; 15,405 of 20,343 orders for the margin basis.
+- Why the train-period margin: the all-orders average is ₹553.34, but it includes 2026 orders that this phase may not look at (S8). Pricing a 2026 decision off train-period margin keeps the assumption inside the data the model was allowed to see.
+- Why τ is declared rather than estimated (S6): no experiment in this dataset identifies the incremental effect of a targeted message on conversion. The cost curve is therefore a **decision rule conditional on τ**, not a causal estimate and not a forecast of incremental profit.
+- Impact: at the base case the rule contacts **863 of 4,542 journeys (19.0%)**, precision **1.000**, recall **0.7917**, expected cost **₹27,916.81** against **₹30,451.84** for intervening on nobody and **₹113,550.00** for everybody — a saving of **₹2,535.04** (₹0.56 per journey) and ₹85,633.19 respectively. Two findings limit how far that can be pushed:
+  1. **The threshold is a plateau.** Every threshold from **0.2550 to 0.9900** yields the identical cost, because the 863rd highest calibrated score is 0.9941 and the 864th is 0.2542 — no journey lies in between. The reported 0.8949 is the break-even used to pick a point inside the plateau, not a value the data identifies.
+  2. **The recommendation flips rather than degrades.** Once `C / M ≥ 1` the optimum is "intervene on nobody" and the saving is exactly zero: at `C` = ₹50 with τ = 5% (ratio 1.79), at τ = 2.5% with `C` = ₹25 (ratio 1.79). At τ = 10% with `C` = ₹25 (ratio 0.4474) the saving is ₹26,645.07. The entire business case rests on two unmeasured numbers.
+  Precision 1.000 is the generator artefact of `DQ-029`, not a real-world promise, so this table is an upper bound on the value of targeting.
+- Evidence: `outputs/tables/phase7_cost_curve.csv`, `outputs/tables/phase7_cost_sensitivity.csv`, `visualizations/phase7_cost_curve.png`
+
+### DQ-041 | Phase 7 | journey | DECISION
+- What: P7.07 freezes model, calibrator, threshold, feature list, seed, package versions, config hash and data fingerprint into `outputs/models/`, with `model_manifest.json` as the entry point.
+- Rows affected: none — the artefacts describe 55,955 train rows and 9,083 validation rows. **The test period was not read, scored or thresholded in Phase 7.**
+- Why: S9 requires a re-run to reproduce the predictions, and a model card that cannot name its inputs is not auditable. Two data hashes are recorded on purpose — the parquet SHA-256 identifies the file that was used, and a content SHA-256 over (`journey_id`, label, split) survives a re-encode by a different pandas build, so "same data, different file" is distinguishable from "different data".
+- Impact: `load_frozen_bundle` verifies the model hash and reproduces the saved validation predictions **bit for bit** (maximum absolute difference 0.0). `tests/test_gate_p7.py` additionally refits from the manifest alone and requires the raw probabilities to match exactly, so the manifest is sufficient to rebuild the model. Because the calibrator was fit on the earlier validation half, its probabilities for those 4,541 rows are in-sample; the predictions file flags them (`used_to_fit_calibrator`) and every reported metric is computed on the later half only.
+- Evidence: `outputs/models/model_manifest.json`, `outputs/models/model.joblib`, `outputs/predictions/validation_predictions.parquet`, `tests/test_gate_p7.py`

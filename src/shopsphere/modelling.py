@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import time
+from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 import numpy as np
@@ -1648,3 +1649,185 @@ def threshold_sensitivity(
                 }
             )
     return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# P7.07 — selection rule, fingerprints and the frozen bundle
+# ---------------------------------------------------------------------------
+#: Simplicity order for breaking PR-AUC ties (earlier = preferred). Ranking gain inside the
+#: noise band is not evidence, so the tie-break is declared rather than discovered: a regularised
+#: linear model that ties a boosted ensemble is the better artefact to ship and to explain.
+SIMPLICITY_ORDER: tuple[str, ...] = (
+    "logistic_benchmark",
+    "hist_gradient_boosting",
+    "lightgbm",
+    "xgboost",
+)
+
+
+def choose_final_model(log: pd.DataFrame, *, tolerance: float = 0.002) -> dict[str, Any]:
+    """Pick the model to freeze from a tuning log.
+
+    Highest validation PR-AUC, but a candidate within ``tolerance`` of the best counts as tied —
+    PR-AUC differences below 0.002 on 4,541 tuning rows are noise, not evidence. Ties break by
+    declared simplicity, then by ECE and Brier.
+    """
+    if log.empty:
+        raise ValueError("empty tuning log")
+    if "pr_auc" not in log or log["pr_auc"].isna().all():
+        raise ValueError("tuning log has no usable PR-AUC")
+
+    best_row = log.loc[log["pr_auc"].idxmax()]
+    band = log.loc[log["pr_auc"] >= float(best_row["pr_auc"]) - tolerance].copy()
+    order = {name: index for index, name in enumerate(SIMPLICITY_ORDER)}
+    band["simplicity_rank"] = band["model"].map(order).fillna(len(order)).astype(int)
+
+    winner = band.sort_values(
+        ["simplicity_rank", "ece", "brier"], ascending=[True, True, True]
+    ).iloc[0]
+
+    return {
+        "model": str(winner["model"]),
+        "params": json.loads(winner["params"]),
+        "trial": int(winner["trial"]),
+        "val_tune": {
+            "n": int(winner["n"]),
+            "positives": int(winner["positives"]),
+            "prevalence": float(winner["prevalence"]),
+            "pr_auc": float(winner["pr_auc"]),
+            "roc_auc": float(winner["roc_auc"]),
+            "brier": float(winner["brier"]),
+            "log_loss": float(winner["log_loss"]),
+            "ece": float(winner["ece"]),
+        },
+        "best_in_search": {
+            "model": str(best_row["model"]),
+            "trial": int(best_row["trial"]),
+            "pr_auc": float(best_row["pr_auc"]),
+        },
+        "pr_auc_gap_to_best": float(best_row["pr_auc"]) - float(winner["pr_auc"]),
+        "candidates_in_band": int(len(band)),
+        "tolerance": float(tolerance),
+        "rule": (
+            "highest val_tune PR-AUC within tolerance, then declared simplicity "
+            f"({' < '.join(SIMPLICITY_ORDER)}), then lowest ECE, then Brier"
+        ),
+    }
+
+
+def package_versions() -> dict[str, str]:
+    """Versions of everything that can change a prediction."""
+    import platform
+    import sys
+
+    import sklearn
+
+    versions = {
+        "python": sys.version.split()[0],
+        "platform": platform.platform(),
+        "numpy": np.__version__,
+        "pandas": pd.__version__,
+        "scikit_learn": sklearn.__version__,
+    }
+    for name in ("lightgbm", "xgboost"):
+        try:
+            module = __import__(name)
+        except ImportError:  # pragma: no cover - optional at runtime
+            versions[name] = "not installed"
+        else:
+            versions[name] = getattr(module, "__version__", "unknown")
+    return versions
+
+
+def sha256_bytes(payload: bytes) -> str:
+    """SHA-256 of raw bytes."""
+    import hashlib
+
+    return hashlib.sha256(payload).hexdigest()
+
+
+def sha256_file(path: Path | str) -> str:
+    """SHA-256 of a file on disk."""
+    return sha256_bytes(Path(path).read_bytes())
+
+
+def data_fingerprint(frame: pd.DataFrame, parquet_path: Path | str | None = None) -> dict[str, Any]:
+    """Identify the model table two ways: file bytes and content.
+
+    The file hash proves *which* artefact was used; the content hash survives a re-encode by a
+    different pandas build, so a reviewer can tell "same data, different file" from "different
+    data".
+    """
+    ordered = frame.sort_values("journey_id")[["journey_id", "converted_within_7d", "split"]]
+    content = "\n".join(
+        f"{row.journey_id}|{int(row.converted_within_7d)}|{row.split}"
+        for row in ordered.itertuples(index=False)
+    )
+    fingerprint: dict[str, Any] = {
+        "rows": int(len(frame)),
+        "columns": int(frame.shape[1]),
+        "content_sha256": sha256_bytes(content.encode("utf-8")),
+        "label": "converted_within_7d",
+        "grain": "one row per journey_id",
+    }
+    if parquet_path is not None and Path(parquet_path).exists():
+        fingerprint["parquet_sha256"] = sha256_file(parquet_path)
+    return fingerprint
+
+
+def save_frozen_bundle(
+    directory: Path | str,
+    *,
+    pipeline: Pipeline,
+    calibrator: Any,
+    threshold: float,
+    selection: Mapping[str, Any],
+    manifest: Mapping[str, Any],
+) -> Path:
+    """Write the frozen model, calibrator and manifest, and return the manifest path."""
+    import joblib
+
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+
+    model_path = directory / "model.joblib"
+    joblib.dump({"pipeline": pipeline, "calibrator": calibrator}, model_path)
+
+    payload = dict(manifest)
+    payload["artefacts"] = {
+        "model_joblib": model_path.name,
+        "model_joblib_sha256": sha256_file(model_path),
+    }
+    payload["threshold"] = float(threshold)
+    payload["selection"] = dict(selection)
+
+    manifest_path = directory / "model_manifest.json"
+    manifest_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return manifest_path
+
+
+def load_frozen_bundle(directory: Path | str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Reload the manifest and the fitted objects, verifying the model hash."""
+    import joblib
+
+    directory = Path(directory)
+    manifest = json.loads((directory / "model_manifest.json").read_text(encoding="utf-8"))
+    model_path = directory / manifest["artefacts"]["model_joblib"]
+
+    if sha256_file(model_path) != manifest["artefacts"]["model_joblib_sha256"]:
+        raise ValueError(f"{model_path} does not match the manifest hash")
+
+    bundle = joblib.load(model_path)
+    return manifest, bundle
+
+
+def predict_calibrated(
+    bundle: Mapping[str, Any],
+    rows: pd.DataFrame,
+    *,
+    features: Sequence[str] = MODEL_FEATURES,
+) -> np.ndarray:
+    """Calibrated probabilities from a loaded bundle (pipeline + calibrator)."""
+    return np.asarray(
+        bundle["calibrator"].predict_proba(rows[list(features)])[:, 1], dtype=float
+    )

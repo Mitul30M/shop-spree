@@ -60,6 +60,10 @@ data/processed/*
 # Model binaries are large; manifests, tables, logs and predictions are tracked.
 outputs/models/*
 !outputs/models/.gitkeep
+# Text artefacts from the freeze ARE tracked: the manifest and the tuning log are the audit
+# trail for P7.04/P7.07, and without them the notebook's claims cannot be checked from a clone.
+!outputs/models/model_manifest.json
+!outputs/models/tuning_log.csv
 artifacts/
 *.joblib
 *.pkl

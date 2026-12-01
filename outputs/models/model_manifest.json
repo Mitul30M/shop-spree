@@ -1,0 +1,133 @@
+{
+  "artefacts": {
+    "model_joblib": "model.joblib",
+    "model_joblib_sha256": "311f72f4c6bd529a723eee71e4654bcd88e42aa143dd8a5f56bb0d3397e58cfe"
+  },
+  "calibration": {
+    "fit_on": "val_fit (earlier half of validation)",
+    "fit_rows": 4541,
+    "fit_window": [
+      "2026-01-01T00:02:08+00:00",
+      "2026-02-15T08:22:07+00:00"
+    ],
+    "method": "sigmoid",
+    "selection_rule": "lowest holdout Brier, then ECE, on val_eval"
+  },
+  "config": {
+    "path": "config/settings.yaml",
+    "sha256": "b8c7eef7cfe4620f460711fac2c27c424548be2402ce4aee3bbaa76a00c94bdc"
+  },
+  "data": {
+    "columns": 35,
+    "content_sha256": "8aaff514f58e739907b99a37f8bb5ff0a4b55bb2fd459d176c71075acc1c02d2",
+    "grain": "one row per journey_id",
+    "label": "converted_within_7d",
+    "parquet_sha256": "985fc46a1593dc300b357e01f9955b1aad2175b587c99caf335bdf9e125e7e82",
+    "rows": 74313
+  },
+  "decision_rule": {
+    "assumed_incremental_effect": 0.05,
+    "avg_margin_per_order_inr": 558.7493950016228,
+    "break_even_probability": 0.8948555550535277,
+    "cost_action_inr": 25.0,
+    "cost_basis": "train-period orders only (S8); C and tau are assumptions, not estimates (S6)",
+    "incremental_margin_inr": 27.937469750081142
+  },
+  "features": [
+    "first_touch_channel",
+    "n_events_so_far",
+    "n_sessions_so_far",
+    "n_channels_so_far",
+    "n_campaigns_so_far",
+    "time_since_first_event_minutes",
+    "payment_failure_before",
+    "product_category",
+    "device_type",
+    "platform",
+    "region_observed",
+    "hour_ist",
+    "dow_ist",
+    "is_weekend",
+    "festival_flag",
+    "campaign_objective",
+    "creative_type",
+    "bid_strategy",
+    "city_tier",
+    "region",
+    "annual_income_band",
+    "preferred_language",
+    "preferred_device",
+    "acquisition_channel",
+    "app_user_flag",
+    "tenure_days",
+    "prior_orders_before_point",
+    "is_anonymous"
+  ],
+  "grain": "one row per journey_id",
+  "honest_benchmark": {
+    "note": "DQ-029/DQ-036: the headline includes two features that encode the label",
+    "pr_auc_without_structural_features": 0.5054309440675705,
+    "roc_auc_without_structural_features": 0.7588631603192998
+  },
+  "item": "P7.07",
+  "label": "converted_within_7d",
+  "model": {
+    "fit_period": [
+      "2024-07-01",
+      "2025-12-31"
+    ],
+    "fit_rows": 55955,
+    "kind": "logistic_benchmark",
+    "params": {},
+    "trial": 0
+  },
+  "n_features": 28,
+  "packages": {
+    "lightgbm": "4.7.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.6",
+    "scikit_learn": "1.9.1",
+    "xgboost": "3.4.1"
+  },
+  "phase": 7,
+  "prediction_point": "the journey's first product_view (event_timestamp, tie-break touchpoint_id)",
+  "seed": 42,
+  "selection": {
+    "best_in_search": {
+      "model": "xgboost",
+      "pr_auc": 0.9008138179063703,
+      "trial": 24
+    },
+    "candidates_in_band": 9,
+    "model": "logistic_benchmark",
+    "params": {},
+    "pr_auc_gap_to_best": 0.000509494801824717,
+    "rule": "highest val_tune PR-AUC within tolerance, then declared simplicity (logistic_benchmark < hist_gradient_boosting < lightgbm < xgboost), then lowest ECE, then Brier",
+    "tolerance": 0.002,
+    "trial": 0,
+    "val_tune": {
+      "brier": 0.049914343649209665,
+      "ece": 0.005573712330049758,
+      "log_loss": 0.19194313003442426,
+      "n": 4541,
+      "positives": 1140,
+      "pr_auc": 0.9003043231045456,
+      "prevalence": 0.2510460251046025,
+      "roc_auc": 0.9242547341597157
+    }
+  },
+  "selection_rule": "highest val_tune PR-AUC within tolerance, then declared simplicity (logistic_benchmark < hist_gradient_boosting < lightgbm < xgboost), then lowest ECE, then Brier",
+  "test_set_touched": false,
+  "threshold": 0.8948555550535277,
+  "validation_metrics": {
+    "brier_calibrated": 0.046330067734728614,
+    "brier_raw": 0.04637704957886922,
+    "ece_calibrated": 0.0026619421919657077,
+    "evaluated_on": "val_eval (later half of validation)",
+    "n": 4542,
+    "positives": 1090,
+    "prevalence": 0.2399823866138265
+  }
+}
