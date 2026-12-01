@@ -1,0 +1,23 @@
+{
+  "n": 4542,
+  "positives": 1090,
+  "prevalence": 0.2399823866138265,
+  "cost_action_inr": 10.0,
+  "incremental_margin_inr": 25.23542877156762,
+  "theoretical_threshold": 0.28380525932663714,
+  "threshold": 0.28380525932663714,
+  "intervened": 863,
+  "intervene_rate": 0.19000440334654337,
+  "precision": 1.0,
+  "recall": 0.791743119266055,
+  "cost_at_threshold_inr": 14358.442331145849,
+  "cost_none_inr": 27506.617361008706,
+  "cost_all_inr": 45420.0,
+  "savings_vs_none_inr": 13148.175029862858,
+  "savings_vs_all_inr": 31061.55766885415,
+  "avg_margin_inr": 504.70857543135236,
+  "margin_definition": "return-adjusted contribution margin per order (non-returned orders / all orders)",
+  "assumed_incremental_effect": 0.05,
+  "calibration_method": "sigmoid",
+  "chosen_on": "validation late half"
+}

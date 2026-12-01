@@ -1,0 +1,33 @@
+{
+  "features": [
+    "first_touch_channel",
+    "n_events_so_far",
+    "n_sessions_so_far",
+    "n_channels_so_far",
+    "n_campaigns_so_far",
+    "time_since_first_event_minutes",
+    "payment_failure_before",
+    "product_category",
+    "device_type",
+    "platform",
+    "region_observed",
+    "hour_ist",
+    "dow_ist",
+    "is_weekend",
+    "festival_flag",
+    "campaign_objective",
+    "creative_type",
+    "bid_strategy",
+    "city_tier",
+    "region",
+    "annual_income_band",
+    "preferred_language",
+    "preferred_device",
+    "acquisition_channel",
+    "app_user_flag",
+    "tenure_days",
+    "prior_orders_before_point",
+    "is_anonymous"
+  ],
+  "n_features": 28
+}

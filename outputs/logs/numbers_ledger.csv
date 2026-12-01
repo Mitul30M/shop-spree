@@ -55,3 +55,8 @@ N-0053,0.9009,PR-AUC,"Validation PR-AUC, logistic baseline (P7.01)",outputs/tabl
 N-0054,0.9241,ROC-AUC,"Validation ROC-AUC, logistic baseline (P7.01)",outputs/tables/phase7_baselines.csv,7,2026-11-30
 N-0055,0.8993,PR-AUC,"Validation PR-AUC, best non-linear model at default settings (P7.02)",outputs/tables/phase7_nonlinear.csv,7,2026-11-30
 N-0056,0.0073,ECE,Validation ECE of the chosen imbalance strategy (P7.03),outputs/tables/phase7_imbalance.csv,7,2026-11-30
+N-0057,0.9003,PR-AUC,Validation tuning-half PR-AUC of the selected model (P7.04),outputs/models/tuning_log.csv,7,2026-12-01
+N-0058,0.0463,Brier,Later-validation Brier after the chosen calibrator (P7.05),outputs/tables/phase7_calibration.csv,7,2026-12-01
+N-0059,0.2838,probability,Frozen business-cost decision threshold on calibrated probability (P7.06),outputs/models/phase7_threshold_summary.json,7,2026-12-01
+N-0060,13148.18,INR,"Expected cost saving vs intervening on none at the frozen threshold, later validation half (P7.06)",outputs/tables/phase7_threshold_summary.csv,7,2026-12-01
+N-0061,504.71,INR,Average return-adjusted contribution margin per order used in the cost model (P7.06),outputs/tables/phase7_threshold_summary.csv,7,2026-12-01

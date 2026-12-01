@@ -14,10 +14,16 @@ Three things are deliberately built here and nowhere else:
 
 from __future__ import annotations
 
+import hashlib
+import importlib.metadata as importlib_metadata
 import json
+import platform
 import time
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+import joblib
 import numpy as np
 import pandas as pd
 from sklearn.calibration import CalibratedClassifierCV
@@ -1617,3 +1623,198 @@ def threshold_sensitivity(
                 }
             )
     return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# P7.07 — freeze the model, calibrator, threshold and provenance
+# ---------------------------------------------------------------------------
+FROZEN_MODEL_VERSION = "phase7-v1"
+
+#: Package versions recorded in the manifest so a re-run can be audited (S9).
+_TRACKED_PACKAGES: tuple[str, ...] = (
+    "scikit-learn",
+    "lightgbm",
+    "xgboost",
+    "pandas",
+    "numpy",
+    "pyarrow",
+    "joblib",
+)
+
+
+def sha256_file(path: Path | str, *, chunk_size: int = 1 << 20) -> str:
+    """SHA-256 of a file, read in chunks so large parquet files stay cheap."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for chunk in iter(lambda: handle.read(chunk_size), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def sha256_array(values: Any, *, decimals: int = 12) -> str:
+    """Stable hash of a numeric array, rounded so float noise does not change it."""
+    array = np.round(np.asarray(values, dtype=float), decimals)
+    return hashlib.sha256(array.tobytes()).hexdigest()
+
+
+def config_sha256(settings: Mapping[str, Any]) -> str:
+    """Hash the loaded configuration so the manifest pins the run's parameters."""
+    payload = json.dumps(settings, sort_keys=True, default=str).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def package_versions() -> dict[str, str]:
+    """Versions of the Python runtime and the modelling packages."""
+    versions = {"python": platform.python_version()}
+    for name in _TRACKED_PACKAGES:
+        try:
+            versions[name] = importlib_metadata.version(name)
+        except importlib_metadata.PackageNotFoundError:  # pragma: no cover - optional dep
+            versions[name] = "not-installed"
+    return versions
+
+
+def freeze_artifacts(
+    *,
+    pipeline: Pipeline,
+    calibrator: Any,
+    threshold: float,
+    best_config: Mapping[str, Any],
+    calibration_method: str,
+    features: Sequence[str],
+    seed: int,
+    settings: Mapping[str, Any],
+    data_path: Path | str,
+    calibration_metrics: Mapping[str, Any],
+    eval_metrics: Mapping[str, Any],
+    val_eval: pd.DataFrame,
+    val_eval_probabilities: Any,
+    out_dir: Path | str,
+    model_version: str = FROZEN_MODEL_VERSION,
+) -> dict[str, Any]:
+    """Persist every artefact needed to score the test set once, reproducibly.
+
+    The model was selected and calibrated on the train/validation periods only; this
+    function writes it down rather than fitting anything new. ``model_manifest.json``
+    records the seed, package versions, config and data hashes, the frozen threshold and a
+    hash of the validation probabilities so a reload can be proven to reproduce them.
+    """
+    if not 0.0 <= float(threshold) <= 1.0:
+        raise ValueError("threshold must be between 0 and 1")
+    if not set(val_eval["split"].unique()) <= {"validation"}:
+        raise AssertionError("freeze may only score the validation split (S8)")
+
+    destination = Path(out_dir)
+    destination.mkdir(parents=True, exist_ok=True)
+
+    pipeline_path = destination / "model_pipeline.joblib"
+    calibrator_path = destination / "calibrator.joblib"
+    threshold_path = destination / "decision_threshold.json"
+    features_path = destination / "feature_list.json"
+    predictions_path = destination / "validation_predictions.parquet"
+    manifest_path = destination / "model_manifest.json"
+
+    joblib.dump(pipeline, pipeline_path)
+    joblib.dump(calibrator, calibrator_path)
+
+    probabilities = np.asarray(val_eval_probabilities, dtype=float)
+    if probabilities.shape != (len(val_eval),):
+        raise ValueError("validation probabilities do not align with the eval rows")
+
+    threshold_payload = {
+        "model_version": model_version,
+        "decision_threshold": float(threshold),
+        "calibrated": True,
+        "chosen_on": "validation (late half) calibrated probabilities",
+    }
+    threshold_path.write_text(json.dumps(threshold_payload, indent=2), encoding="utf-8")
+
+    feature_payload = {"features": list(features), "n_features": len(features)}
+    features_path.write_text(json.dumps(feature_payload, indent=2), encoding="utf-8")
+
+    prediction_table = pd.DataFrame(
+        {
+            "journey_id": val_eval["journey_id"].to_numpy(),
+            "prediction_ts": pd.to_datetime(val_eval["prediction_ts"]).astype(str).to_numpy(),
+            "predicted_probability": probabilities,
+            "predicted_label": (probabilities >= float(threshold)).astype(int),
+            "actual_converted_within_7d": val_eval["converted_within_7d"].astype(int).to_numpy(),
+            "decision_threshold": float(threshold),
+            "model_version": model_version,
+        }
+    )
+    prediction_table.to_parquet(predictions_path, index=False)
+
+    manifest: dict[str, Any] = {
+        "model_version": model_version,
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "seed": int(seed),
+        "selected_model": str(best_config["model"]),
+        "selected_params": dict(best_config.get("params") or {}),
+        "selection_metric": best_config.get("selection_metric", "validation PR-AUC"),
+        "calibration_method": str(calibration_method),
+        "decision_threshold": float(threshold),
+        "features": list(features),
+        "n_features": len(features),
+        "package_versions": package_versions(),
+        "config_sha256": config_sha256(settings),
+        "data_sha256": {Path(data_path).name: sha256_file(data_path)},
+        "rows": {
+            "train": int(best_config.get("train_rows", 0)),
+            "calibration": int(len(val_eval)),
+            "eval": int(len(val_eval)),
+        },
+        "calibration_metrics": dict(calibration_metrics),
+        "eval_metrics": dict(eval_metrics),
+        "validation_prediction_sha256": sha256_array(probabilities),
+        "test_set_touched": False,
+        "test_set_note": (
+            "Test labels are sealed until Phase 8 (P8.01); this manifest is built from "
+            "train/validation only."
+        ),
+        "artifacts": {},
+    }
+
+    manifest_path.write_text(json.dumps(manifest, indent=2, default=str), encoding="utf-8")
+
+    # Record hashes after every artefact exists. The manifest hashes the payload files; the
+    # manifest itself is not self-hashed (that would be circular).
+    for path in (
+        pipeline_path,
+        calibrator_path,
+        threshold_path,
+        features_path,
+        predictions_path,
+    ):
+        manifest["artifacts"][path.name] = sha256_file(path)
+    manifest_path.write_text(json.dumps(manifest, indent=2, default=str), encoding="utf-8")
+
+    return manifest
+
+
+def load_frozen_artifacts(model_dir: Path | str) -> dict[str, Any]:
+    """Reload the frozen artefacts and their manifest for scoring or verification."""
+    directory = Path(model_dir)
+    manifest = json.loads((directory / "model_manifest.json").read_text(encoding="utf-8"))
+    threshold_payload = json.loads(
+        (directory / "decision_threshold.json").read_text(encoding="utf-8")
+    )
+    feature_payload = json.loads((directory / "feature_list.json").read_text(encoding="utf-8"))
+
+    return {
+        "pipeline": joblib.load(directory / "model_pipeline.joblib"),
+        "calibrator": joblib.load(directory / "calibrator.joblib"),
+        "threshold": float(threshold_payload["decision_threshold"]),
+        "features": list(feature_payload["features"]),
+        "manifest": manifest,
+    }
+
+
+def frozen_probabilities(
+    calibrator: Any, rows: pd.DataFrame, *, features: Sequence[str]
+) -> np.ndarray:
+    """Calibrated probabilities from a frozen calibrator, with an input guard."""
+    missing = set(features) - set(rows.columns)
+    if missing:
+        raise KeyError(f"scoring rows missing features: {sorted(missing)}")
+    return np.asarray(calibrator.predict_proba(rows[list(features)])[:, 1], dtype=float)

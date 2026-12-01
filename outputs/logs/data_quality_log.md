@@ -280,3 +280,31 @@ discrepancy. Format and rules: `AGENTS.md` §11 and `docs/decisions/ADR-002-work
 - Why: Class weighting and undersampling change the effective prior. They can raise recall at a fixed threshold while inflating predicted probabilities, so ranking and calibration must be read together. The 0.002 tolerance prevents a negligible PR-AUC edge from justifying a large probability distortion.
 - Impact: PR-AUC none 0.8974 / class_weight 0.8975 / undersample 0.8963. Mean predicted probability 0.2475 / 0.3198 / 0.3386 against an observed validation rate of 0.2455. ECE 0.0073 / 0.0744 / 0.0933. **Chosen strategy: none.** Reweighting and undersampling are rejected for this dataset: no meaningful ranking lift, clear calibration cost, and undersampling discards half the train rows. If more recall is needed, move the calibrated threshold (P7.06) rather than reweighting. Calibration remains mandatory (P7.05).
 - Evidence: `outputs/tables/phase7_imbalance.csv`, `visualizations/phase7_imbalance_calibration.png`, `tests/test_training.py`
+
+### DQ-035 | Phase 7 | journey | ASSUMPTION
+- What: P7.04 tuning protocol. A seeded random search over HistGradientBoosting, LightGBM and XGBoost (8 trials each) was scored on the **earlier validation half**; the later validation half was held out. Logistic regression was carried as an untuned benchmark. Selection is by val_tune PR-AUC with Brier then log-loss as tie-breaks.
+- Rows affected: 55,955 train rows used to fit; validation split chronologically into 4,541 tuning rows and 4,542 holdout rows; 25 rows logged (1 benchmark + 24 trials).
+- Why: Tuning on the same validation rows used to report the final score would inflate it. A time-ordered split keeps the later half honest, and the test period is never read (S8).
+- Impact: Logistic benchmark PR-AUC 0.9003; best tuned XGBoost 0.9002 (delta 0.0001, noise); HistGradientBoosting 0.8989. The selected model is the logistic benchmark, so non-linearity is not justified on these 28 pre-point features.
+- Evidence: outputs/models/tuning_log.csv, outputs/models/phase7_best_config.json
+
+### DQ-036 | Phase 7 | journey | DECISION
+- What: P7.05 calibration. Isotonic and Platt (sigmoid) calibrators were fitted on the earlier validation half and evaluated on the later half; selection by Brier, then ECE.
+- Rows affected: 4,541 validation rows to fit the calibrator; 4,542 later rows to evaluate it.
+- Why: A decision threshold in INR is only meaningful if the predicted probability is calibrated. Evaluating on a later half avoids the optimism of fitting and scoring on the same rows.
+- Impact: Sigmoid: Brier 0.0464 -> 0.0463, ECE 0.0029 -> 0.0027, log-loss 0.1834 -> 0.1833. Isotonic lowers ECE to 0.0016 but raises log-loss to 0.2203 on the small half, so it is rejected. Sigmoid is frozen. The gain is small because the model was already calibrated (mean predicted 0.2417 vs observed 0.2400).
+- Evidence: outputs/tables/phase7_calibration.csv, outputs/tables/phase7_reliability.csv, visualizations/phase7_calibration.png
+
+### DQ-037 | Phase 7 | journey | ASSUMPTION
+- What: P7.06 business-cost model: expected cost = action_cost x journeys_intervened + incremental_margin x positives_missed. Base case: action cost INR 10 per targeted message, assumed incremental conversion effect 5%, incremental margin = 5% x average return-adjusted contribution margin per order. The average margin is computed from the order data (sum of contribution margin on non-returned orders / all orders = INR 504.71). The threshold is chosen on the later validation half. Sensitivity varies the incremental effect (2.5%, 5%, 10%) and the action cost (INR 5 to 250).
+- Rows affected: 4,542 later-validation journeys scored; 1,090 positives.
+- Why: A rupee threshold needs a cost ratio. Both the action cost and the incremental effect are assumptions, so both are varied rather than asserted. An action cost of INR 50 was rejected as unrealistic for a targeted message; at INR 50 the rational decision is to intervene on no one, which would make the model unusable.
+- Impact: Base threshold 0.2838: intervenes on 19% of journeys, precision 1.00, recall 0.79, and saves INR 13,148 versus intervening on none on the holdout. The decision is sensitive to the cost ratio: if the action costs INR 50 or more at a 5% effect (or INR 25 or more at 2.5%), the optimal decision is to intervene on no one. Precision 1.00 is a synthetic-generator artefact (DQ-029) and must not be read as production performance.
+- Evidence: outputs/models/phase7_threshold_summary.json, outputs/tables/phase7_cost_curve.csv, outputs/tables/phase7_threshold_sensitivity.csv, visualizations/phase7_cost_curve.png
+
+### DQ-038 | Phase 7 | journey | DECISION
+- What: P7.07 freeze. The selected pipeline, sigmoid calibrator, decision threshold (0.2838), 28-feature list, seed, package versions, config hash, model-table hash and validation-prediction hash are saved under outputs/models/. The manifest records test_set_touched = false.
+- Rows affected: 55,955 train rows used to fit the pipeline; 4,541 validation rows used to fit the calibrator; 4,542 later validation rows hashed as the reproducibility reference.
+- Why: Phase 8 must score the test set once from saved artefacts without refitting. Hashes make a silent data or configuration drift detectable, which is the evidence for S9.
+- Impact: Reloading the artefacts reproduces the validation probabilities array-identically and hash-identically. The test set remains sealed until P8.01.
+- Evidence: outputs/models/model_manifest.json, outputs/models/decision_threshold.json, outputs/models/feature_list.json, outputs/models/model_pipeline.joblib, outputs/models/calibrator.joblib, outputs/models/validation_predictions.parquet

@@ -1,0 +1,89 @@
+{
+  "model_version": "phase7-v1",
+  "created_utc": "2026-12-01T12:06:39.295168+00:00",
+  "seed": 42,
+  "selected_model": "logistic_benchmark",
+  "selected_params": {},
+  "selection_metric": "val_tune PR-AUC (tie-break: Brier, log-loss)",
+  "calibration_method": "sigmoid",
+  "decision_threshold": 0.28380525932663714,
+  "features": [
+    "first_touch_channel",
+    "n_events_so_far",
+    "n_sessions_so_far",
+    "n_channels_so_far",
+    "n_campaigns_so_far",
+    "time_since_first_event_minutes",
+    "payment_failure_before",
+    "product_category",
+    "device_type",
+    "platform",
+    "region_observed",
+    "hour_ist",
+    "dow_ist",
+    "is_weekend",
+    "festival_flag",
+    "campaign_objective",
+    "creative_type",
+    "bid_strategy",
+    "city_tier",
+    "region",
+    "annual_income_band",
+    "preferred_language",
+    "preferred_device",
+    "acquisition_channel",
+    "app_user_flag",
+    "tenure_days",
+    "prior_orders_before_point",
+    "is_anonymous"
+  ],
+  "n_features": 28,
+  "package_versions": {
+    "python": "3.14.3",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "pandas": "3.1.1",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "joblib": "1.6.0"
+  },
+  "config_sha256": "22c006dc02a030c9137252328d60179ab8aa9340cc6cd000f84a34b5d3bf9609",
+  "data_sha256": {
+    "model_table.parquet": "985fc46a1593dc300b357e01f9955b1aad2175b587c99caf335bdf9e125e7e82"
+  },
+  "rows": {
+    "train": 55955,
+    "calibration": 4542,
+    "eval": 4542
+  },
+  "calibration_metrics": {
+    "method": "sigmoid",
+    "brier_before": 0.04637704957886922,
+    "brier_after": 0.046330067734728614,
+    "ece_before": 0.0029143937669297215,
+    "ece_after": 0.002661942191965618,
+    "n_fit": 4541,
+    "n_eval": 4542
+  },
+  "eval_metrics": {
+    "n": 4542,
+    "positives": 1090,
+    "prevalence": 0.2399823866138265,
+    "pr_auc": 0.9011594324927427,
+    "roc_auc": 0.9232363634430778,
+    "brier": 0.046330067734728614,
+    "log_loss": 0.1832614363611926,
+    "ece": 0.002661942191965618
+  },
+  "validation_prediction_sha256": "afbcfc5fe108e80b6f32bbb4c417122852389894ccedff99b762ebdc93d0c335",
+  "test_set_touched": false,
+  "test_set_note": "Test labels are sealed until Phase 8 (P8.01); this manifest is built from train/validation only.",
+  "artifacts": {
+    "model_pipeline.joblib": "e5866ea82257929fbbed2063dafb3c7eb0893fc0e3de04ba351bab88bfd839f1",
+    "calibrator.joblib": "03ffe2d88e854a0f9bc53a44c32b5b83169cb32cf27f6c71744e5994af9a9c3b",
+    "decision_threshold.json": "62ef4065298dcc15ef4d8da6b572933ec46a174d1ab5dffaa614efe731420a81",
+    "feature_list.json": "54ba2dd899c90f82eaaafda748c052e6fb2b29f2a94469421284cc64ab4f483e",
+    "validation_predictions.parquet": "7b531157fd9eeb286c7d33e0cfc9f7e7115a76361b5882a7eec798cfd85c6a98"
+  }
+}

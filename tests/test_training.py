@@ -284,15 +284,32 @@ def test_cost_curve_chooses_none_when_action_is_expensive() -> None:
     assert summary["intervened"] == 0
 
 
-def test_cost_curve_chooses_all_when_action_is_cheap() -> None:
+def test_cost_curve_chooses_all_when_action_is_cheap_and_model_is_uninformative() -> None:
+    # A constant score carries no ranking signal, so the only decision is "everyone or no
+    # one". With a cheap action and a costly miss, intervening on everyone must win.
     y = np.array([0, 1, 0, 1])
-    p = np.array([0.1, 0.9, 0.2, 0.8])
+    p = np.array([0.5, 0.5, 0.5, 0.5])
 
     _, summary = cost_curve(y, p, cost_action_inr=0.01, incremental_margin_inr=100.0)
 
     assert summary["cost_at_threshold_inr"] <= summary["cost_all_inr"]
     assert summary["threshold"] < 0.1
     assert summary["intervened"] == 4
+
+
+def test_cost_curve_targets_only_predicted_positives_when_model_separates() -> None:
+    # A cheap action does not imply "intervene on everyone": if the score separates the
+    # classes perfectly, targeting only the predicted positives is cheaper than blanket
+    # intervention. This pins the expected-cost logic against the earlier false assumption.
+    y = np.array([0, 1, 0, 1])
+    p = np.array([0.1, 0.9, 0.2, 0.8])
+
+    _, summary = cost_curve(y, p, cost_action_inr=0.01, incremental_margin_inr=100.0)
+
+    assert summary["cost_at_threshold_inr"] <= summary["cost_all_inr"]
+    assert summary["cost_at_threshold_inr"] <= summary["cost_none_inr"]
+    assert summary["intervened"] == 2
+    assert summary["threshold"] > 0.2
 
 
 def test_threshold_sensitivity_flags_one_base_case() -> None:

@@ -60,6 +60,9 @@ data/processed/*
 # Model binaries are large; manifests, tables, logs and predictions are tracked.
 outputs/models/*
 !outputs/models/.gitkeep
+!outputs/models/*.json
+!outputs/models/*.csv
+!outputs/models/*.parquet
 artifacts/
 *.joblib
 *.pkl

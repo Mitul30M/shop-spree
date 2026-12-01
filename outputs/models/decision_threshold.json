@@ -1,0 +1,6 @@
+{
+  "model_version": "phase7-v1",
+  "decision_threshold": 0.28380525932663714,
+  "calibrated": true,
+  "chosen_on": "validation (late half) calibrated probabilities"
+}
