@@ -1,0 +1,29 @@
+feature,kind,psi,reading
+tenure_days,numeric,3.2344632454597257,material shift
+campaign_objective,categorical,0.6896229716176647,material shift
+creative_type,categorical,0.32689870503114943,material shift
+bid_strategy,categorical,0.14640110776410378,investigate
+n_campaigns_so_far,numeric,0.0025453026689583698,stable
+hour_ist,numeric,0.0020704182546192242,stable
+preferred_language,categorical,0.001694837234844922,stable
+time_since_first_event_minutes,numeric,0.0016866994721977688,stable
+product_category,categorical,0.0009738940432010106,stable
+annual_income_band,categorical,0.0009448460618863893,stable
+n_events_so_far,numeric,0.0007602460860462995,stable
+acquisition_channel,categorical,0.0006903792214172424,stable
+first_touch_channel,categorical,0.0006824880623095547,stable
+device_type,categorical,0.000662387695072867,stable
+n_channels_so_far,numeric,0.0005532722027460111,stable
+preferred_device,categorical,0.0004985428410687707,stable
+region,categorical,0.000428885207132051,stable
+region_observed,categorical,0.0003794133508750158,stable
+dow_ist,numeric,0.0002059052011325381,stable
+n_sessions_so_far,numeric,0.00012969109397153696,stable
+city_tier,categorical,9.827492470200124e-05,stable
+platform,categorical,3.396717539016682e-05,stable
+app_user_flag,numeric,0.0,stable
+prior_orders_before_point,numeric,0.0,stable
+festival_flag,numeric,0.0,stable
+is_weekend,numeric,0.0,stable
+payment_failure_before,numeric,0.0,stable
+is_anonymous,numeric,0.0,stable

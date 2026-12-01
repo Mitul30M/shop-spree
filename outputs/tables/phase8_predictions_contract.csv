@@ -1,0 +1,15 @@
+check,result
+columns match the P8.06 contract,True
+one row per test journey,True
+journey set equals the test split,True
+no missing predicted probability,True
+"probabilities in [0, 1]",True
+one threshold in the file,True
+threshold equals the manifest,True
+label is probability >= threshold,True
+seed is 42,True
+model version is the frozen version,True
+threshold JSON matches the manifest,True
+threshold JSON says not re-tuned on test,True
+receipt hashes match the files,True
+receipt counts match the file,True

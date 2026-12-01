@@ -1,0 +1,12 @@
+{
+  "break_even_probability": 0.8948555550535277,
+  "calibration_method": "sigmoid",
+  "chosen_on": "val_eval (later half of validation), Phase 7 P7.06",
+  "cost_action_inr": 25.0,
+  "decision_threshold": 0.8948555550535277,
+  "incremental_margin_inr": 27.937469750081142,
+  "model_joblib_sha256": "311f72f4c6bd529a723eee71e4654bcd88e42aa143dd8a5f56bb0d3397e58cfe",
+  "model_version": "phase7-logistic_benchmark-311f72f4c6bd",
+  "retuned_on_test": false,
+  "seed": 42
+}

@@ -1,0 +1,22 @@
+{
+  "customers": 8379,
+  "decision_threshold": 0.8948555550535277,
+  "flagged": 1687,
+  "items": [
+    "P8.06",
+    "P8.07"
+  ],
+  "model_joblib_sha256": "311f72f4c6bd529a723eee71e4654bcd88e42aa143dd8a5f56bb0d3397e58cfe",
+  "model_version": "phase7-logistic_benchmark-311f72f4c6bd",
+  "outputs": {
+    "decision_threshold.json": "8ef5040f660fc56c8085d0bcfbee12348e0e04714662975cc71e11b88e698c39",
+    "test_predictions.csv": "d4fcf9674bdea6d87ceb6cda5504e464e5c62456520c84db03b3e237f8f6e4a9",
+    "test_predictions.parquet": "34524f1420bb535ac4d276f41cdf1bf74be9f7da4d4278e0fe1a5af34b40ffb6"
+  },
+  "phase": 8,
+  "positives": 2206,
+  "rows": 9275,
+  "seed": 42,
+  "split_scored": "test",
+  "threshold_retuned_on_test": false
+}

@@ -1,0 +1,4 @@
+rule,journeys_contacted,true_positives,false_positives,false_negatives,true_negatives,precision,recall,false_positive_rate,false_negative_rate,cost_inr,savings_vs_none_inr,savings_vs_all_inr
+intervene on nobody,0,0,0,2206,7069,,0.0,0.0,1.0,61630.058268679,0.0,170244.94173132099
+intervene on everybody,9275,2206,7069,0,0,0.23784366576819407,1.0,1.0,0.0,231875.0,-170244.94173132099,0.0
+frozen threshold 0.8949,1687,1687,0,519,7069,1.0,0.7647325475974615,0.0,0.23526745240253852,56674.54680029211,4955.511468386889,175200.4531997079

@@ -67,3 +67,19 @@ N-0065,27.94,INR,Assumed incremental margin per would-be buyer: train-period mar
 N-0066,0.8949,probability,"Break-even conversion probability C/M at C = INR 25 and M = INR 27.94, frozen as the intervention threshold (P7.06)",outputs/models/model_manifest.json,7,2026-12-01
 N-0067,2535.04,INR,Validation saving of the threshold rule against intervening on nobody (P7.06),outputs/tables/phase7_cost_curve.csv,7,2026-12-01
 N-0068,0.19,share,Share of the later validation half flagged to intervene at the frozen threshold (P7.06),outputs/predictions/validation_predictions.parquet,7,2026-12-01
+N-0069,0.8834,PR-AUC,Test PR-AUC of the frozen model (P8.01),outputs/tables/phase8_test_metrics.csv,8,2026-12-01
+N-0070,0.9107,ROC-AUC,Test ROC-AUC of the frozen model (P8.01),outputs/tables/phase8_test_metrics.csv,8,2026-12-01
+N-0071,0.0516,Brier,Test Brier score of the frozen model (P8.01),outputs/tables/phase8_test_metrics.csv,8,2026-12-01
+N-0072,0.0054,ECE,Test expected calibration error of the frozen model (P8.01),outputs/tables/phase8_test_metrics.csv,8,2026-12-01
+N-0073,-0.003,probability,Test calibration-in-the-large of the frozen model (P8.01),outputs/tables/phase8_test_metrics.csv,8,2026-12-01
+N-0074,56674.55,INR,Test expected cost at the frozen threshold (P8.03),outputs/tables/phase8_cost_test.csv,8,2026-12-01
+N-0075,4955.51,INR,Test saving of the frozen threshold against intervening on nobody (P8.03),outputs/tables/phase8_cost_test.csv,8,2026-12-01
+N-0076,0.7647,share,Test recall at the frozen threshold (P8.03),outputs/tables/phase8_cost_test.csv,8,2026-12-01
+N-0077,1687,journeys,Test journeys flagged at the frozen threshold (P8.03),outputs/tables/phase8_cost_test.csv,8,2026-12-01
+N-0078,0.4547,PR-AUC,Test PR-AUC of the 26-feature honest ablation (P8.02),outputs/tables/phase8_honest_ablation.csv,8,2026-12-01
+N-0079,0.7289,ROC-AUC,Test ROC-AUC of the 26-feature honest ablation (P8.02),outputs/tables/phase8_honest_ablation.csv,8,2026-12-01
+N-0080,0.9154,share,Permutation importance share of n_events_so_far on test (P8.05),outputs/tables/phase8_permutation.csv,8,2026-12-01
+N-0081,0.7607,share,SHAP attribution share of n_events_so_far on test (P8.05),outputs/tables/phase8_shap_summary.csv,8,2026-12-01
+N-0082,3.2345,PSI,PSI of tenure_days between train and test (P8.02),outputs/tables/phase8_psi.csv,8,2026-12-01
+N-0083,0.0133,ROC-AUC,Validation-to-test ROC-AUC drift of the frozen model (P8.02),outputs/tables/phase8_drift.csv,8,2026-12-01
+N-0084,0.5536,share,Share of test customers seen in train or validation (P8.04),outputs/tables/phase8_subgroups.csv,8,2026-12-01
